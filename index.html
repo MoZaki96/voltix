@@ -49,7 +49,7 @@
             border-radius: 16px;
             width: 350px;
             max-width: 92vw;
-            max-height: 92vh;
+            max-height: 88vh;
             overflow-y: auto;
         }
         .brand {
@@ -94,7 +94,7 @@
             border-radius: 50%;
             cursor: pointer;
             border: 2px solid transparent;
-            transition: transform 0.12s ease, border-color 0.15s ease;
+            transition: transform 0.12s ease, border-color 0.15s ease, opacity 0.15s ease;
         }
         .color-swatch:hover {
             transform: scale(1.1);
@@ -103,6 +103,22 @@
             border-color: #ffffff;
             transform: scale(1.15);
             box-shadow: 0 0 12px rgba(255, 255, 255, 0.65);
+        }
+        .color-swatch.taken {
+            opacity: 0.2;
+            cursor: not-allowed;
+            transform: none !important;
+            position: relative;
+        }
+        .color-swatch.taken::after {
+            content: '✕';
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #ffffff;
+            font-weight: 900;
         }
         input, select, button {
             width: 100%;
@@ -140,6 +156,11 @@
             background: rgba(0, 245, 212, 0.14);
             color: var(--volt-cyan);
             border: 1px solid rgba(0, 245, 212, 0.45);
+        }
+        .btn-danger {
+            background: rgba(255, 42, 85, 0.18);
+            color: #ff7b95;
+            border: 1px solid rgba(255, 42, 85, 0.5);
         }
         .divider {
             text-align: center;
@@ -305,7 +326,7 @@
         #chat-box {
             display: none;
             position: fixed;
-            bottom: 14px;
+            bottom: 30px;
             right: 14px;
             gap: 6px;
             z-index: 10;
@@ -332,6 +353,8 @@
             border-radius: 16px;
             width: 360px;
             max-width: 92vw;
+            max-height: 88vh;
+            overflow-y: auto;
             text-align: center;
         }
         #gameover-title {
@@ -365,6 +388,42 @@
         .standing-row.first-place {
             border-color: #ffd166;
             background: rgba(65, 45, 8, 0.45);
+        }
+
+        /* صندوق طلب إعادة المباراة */
+        #rematch-box {
+            display: none;
+            margin-bottom: 12px;
+            padding: 10px;
+            border-radius: 10px;
+            background: rgba(0, 245, 212, 0.08);
+            border: 1px solid rgba(0, 245, 212, 0.4);
+            font-size: 13.5px;
+        }
+        #rematch-box .row {
+            display: flex;
+            gap: 8px;
+        }
+
+        /* سطر الحقوق */
+        #site-footer {
+            position: fixed;
+            bottom: 6px;
+            left: 0;
+            right: 0;
+            text-align: center;
+            font-size: 11px;
+            color: rgba(203, 233, 245, 0.55);
+            letter-spacing: 0.3px;
+            pointer-events: none;
+            z-index: 40;
+        }
+        #site-footer .author {
+            direction: ltr;
+            unicode-bidi: isolate;
+            display: inline-block;
+            color: rgba(0, 245, 212, 0.8);
+            font-weight: bold;
         }
 
         canvas { display: block; }
@@ -404,7 +463,7 @@
                 <div style="font-size: 12px; color: #b8dce8; margin-bottom: 4px;">كود الغرفة (اضغط لنسخه وإرساله لصحابك):</div>
                 <div id="created-code" class="room-code-text" onclick="copyCreatedCode()">---</div>
 
-                <div class="joined-list-title">اللاعبون المسجلون في الغرفة:</div>
+                <div class="joined-list-title">اللاعبون المسجلون في الغرفة (الحد الأقصى 7):</div>
                 <ul id="joined-players-list"></ul>
 
                 <button onclick="startMatchForEveryone()">🚀 ابدأ الجيم</button>
@@ -449,17 +508,28 @@
             <div id="gameover-title">🏁 انتهى الجيم!</div>
             <div id="gameover-winner"></div>
             <div id="standings-list"></div>
-            <button onclick="restartMatch()">🔄 بدء جيم جديد</button>
+
+            <div id="rematch-box">
+                <div id="rematch-text"></div>
+                <div class="row" id="rematch-actions">
+                    <button onclick="answerRematch(true)">✅ موافق</button>
+                    <button class="btn-danger" onclick="answerRematch(false)">❌ مش موافق</button>
+                </div>
+            </div>
+            <button id="rematch-btn" onclick="requestRematch()">🔄 إعادة المباراة</button>
+            <button class="btn-secondary" style="margin-top:8px" onclick="leaveToHome()">🏠 الرجوع للصفحة الرئيسية</button>
         </div>
     </div>
 
     <canvas id="gameCanvas"></canvas>
 
+    <div id="site-footer">جميع الحقوق محفوظة ل <span class="author">Mohamed Zaki Romieh @MzRomieh</span></div>
+
     <script>
         const canvas = document.getElementById('gameCanvas');
         const ctx = canvas.getContext('2d');
 
-        // ===== تعريف المتغيرات الأساسية أولاً (كان ترتيبها هو سبب المشكلة) =====
+        // ===== المتغيرات الأساسية =====
         const players = {};
         const playersSeen = {};
         const connections = [];
@@ -493,6 +563,8 @@
         let matchDurationSec = 5 * 60;
         let matchTimeLeft = 5 * 60;
         let matchEnded = false;
+        let matchRound = 0;
+        let rematch = { active: false, requesterId: '', requesterName: '', round: 0, responses: {}, myAnswer: null };
 
         function getRandomRespawnPoint(avoidX, avoidY) {
             const a = getArena();
@@ -571,17 +643,34 @@
         let dashCooldown = 0;
         let lastFrameTime = performance.now();
 
-        // ===== اختيار اللون =====
+        // ===== اختيار اللون (محدش ياخد لون متاخد) =====
         const pickerEl = document.getElementById('color-picker');
+
+        function takenBy(c) {
+            return Object.values(players).some(p => p && p.color === c);
+        }
+        function applyColor(c) {
+            selectedColor = c;
+            me.color = c;
+            document.querySelectorAll('.color-swatch').forEach(el =>
+                el.classList.toggle('selected', el.dataset.color === c));
+        }
+        function updateSwatches() {
+            document.querySelectorAll('.color-swatch').forEach(el =>
+                el.classList.toggle('taken', takenBy(el.dataset.color)));
+        }
+
         colors.forEach((c, idx) => {
             const swatch = document.createElement('div');
             swatch.className = 'color-swatch' + (idx === 0 ? ' selected' : '');
             swatch.style.backgroundColor = c;
+            swatch.dataset.color = c;
             swatch.onclick = () => {
-                document.querySelectorAll('.color-swatch').forEach(el => el.classList.remove('selected'));
-                swatch.classList.add('selected');
-                selectedColor = c;
-                me.color = selectedColor;
+                if (takenBy(c)) {
+                    document.getElementById('lobby-status').innerText = '❌ اللون ده متاخد، اختار لون تاني.';
+                    return;
+                }
+                applyColor(c);
                 refreshLobbyRoster();
                 sendMyState();
             };
@@ -623,6 +712,7 @@
         }
 
         function refreshLobbyRoster() {
+            updateSwatches();
             const listEl = document.getElementById('joined-players-list');
             if (!listEl) return;
             listEl.innerHTML = '';
@@ -748,6 +838,8 @@
 
             matchTimeLeft = matchDurationSec;
             matchEnded = false;
+            matchRound = 0;
+            resetRematch();
             inGame = true;
 
             document.getElementById('lobby-overlay').style.display = 'none';
@@ -831,6 +923,13 @@
 
         function setupConnection(conn, onConnectedCallback) {
             conn.on('open', () => {
+                // الحد الأقصى للغرفة = عدد الألوان (الهوست + 6 لاعبين)
+                if (isHost && connections.length >= colors.length - 1 && !connections.some(c => c.peer === conn.peer)) {
+                    conn.send({ type: 'room_full' });
+                    setTimeout(() => { conn.__stale = true; conn.close(); }, 400);
+                    return;
+                }
+
                 if (!connections.some(c => c.peer === conn.peer)) {
                     connections.push(conn);
                 }
@@ -850,15 +949,40 @@
 
             conn.on('data', (data) => {
                 if (data.type === 'state') {
+                    if (isHost) {
+                        const used = (x) => x === me.color ||
+                            Object.keys(players).some(id => id !== data.id && players[id] && players[id].color === x);
+                        if (used(data.player.color)) {
+                            const c = colors.find(x => !used(x));
+                            if (c) {
+                                data.player.color = c;
+                                conn.send({ type: 'force_color', color: c });
+                            }
+                        }
+                    }
                     players[data.id] = data.player;
                     playersSeen[data.id] = Date.now();
                     refreshLobbyRoster();
                     broadcastExcept(data, conn.peer);
+                } else if (data.type === 'force_color') {
+                    applyColor(data.color);
+                    refreshLobbyRoster();
+                    sendMyState();
+                    document.getElementById('lobby-status').innerText = '⚠️ لونك كان متاخد واتغير تلقائي.';
+                } else if (data.type === 'room_full') {
+                    conn.__stale = true;
+                    connections.length = 0;
+                    try { peer.destroy(); } catch (e) {}
+                    document.getElementById('joined-waiting-banner').style.display = 'none';
+                    document.getElementById('join-room-btn').disabled = false;
+                    document.getElementById('lobby-status').innerText = '❌ الغرفة مكتملة (7 لاعبين).';
                 } else if (data.type === 'start_match') {
                     matchDurationSec = data.duration;
                     matchTimeLeft = data.duration;
+                    matchRound = data.round || 0;
                     matchEnded = false;
                     inGame = true;
+                    resetRematch();
                     me.score = 0;
                     me.alive = true;
                     me.spawnInvulnTimer = 1.0;
@@ -914,6 +1038,7 @@
                     powerOrb.y = data.y;
                     broadcastExcept(data, conn.peer);
                 } else if (data.type === 'match_sync') {
+                    if ((data.round || 0) !== matchRound) return;
                     matchDurationSec = data.duration;
                     matchTimeLeft = data.timeLeft;
                     matchEnded = data.ended;
@@ -924,6 +1049,18 @@
                         document.getElementById('gameover-overlay').style.display = 'none';
                     }
                     broadcastExcept(data, conn.peer);
+                } else if (data.type === 'rematch_request') {
+                    broadcastExcept(data, conn.peer);
+                    if (!rematch.active) {
+                        rematch = { active: true, requesterId: data.id, requesterName: data.name, round: data.round, responses: {}, myAnswer: null };
+                        renderRematchUI();
+                    }
+                } else if (data.type === 'rematch_response') {
+                    broadcastExcept(data, conn.peer);
+                    if (rematch.active) {
+                        rematch.responses[data.id] = data.accept;
+                        checkRematchDone();
+                    }
                 } else if (data.type === 'ko') {
                     addKillFeed(data.message);
                     broadcastExcept(data, conn.peer);
@@ -934,6 +1071,12 @@
             });
 
             conn.on('close', () => {
+                if (conn.__stale) return;
+                if (!isHost) {
+                    leaveToHome();
+                    document.getElementById('lobby-status').innerText = '⚠️ صاحب الغرفة خرج والغرفة اتقفلت.';
+                    return;
+                }
                 removePlayer(conn.peer);
                 broadcastExcept({ type: 'player_left', id: conn.peer }, conn.peer);
                 const idx = connections.indexOf(conn);
@@ -947,6 +1090,10 @@
             delete players[id];
             delete playersSeen[id];
             refreshLobbyRoster();
+            if (rematch.active) {
+                if (id === rematch.requesterId) resetRematch();
+                else checkRematchDone();
+            }
         }
 
         function broadcastExcept(data, excludePeerId) {
@@ -958,7 +1105,7 @@
         }
 
         function broadcastStartMatch() {
-            const payload = { type: 'start_match', duration: matchDurationSec };
+            const payload = { type: 'start_match', duration: matchDurationSec, round: matchRound };
             connections.forEach(conn => {
                 if (conn.open) conn.send(payload);
             });
@@ -1030,7 +1177,8 @@
                 type: 'match_sync',
                 duration: matchDurationSec,
                 timeLeft: matchTimeLeft,
-                ended: matchEnded
+                ended: matchEnded,
+                round: matchRound
             };
             connections.forEach(conn => {
                 if (conn.open) conn.send(payload);
@@ -1304,6 +1452,7 @@
                 listEl.appendChild(row);
             });
 
+            renderRematchUI();
             document.getElementById('gameover-overlay').style.display = 'flex';
         }
 
@@ -1315,7 +1464,68 @@
             broadcastMatchSync();
         }
 
-        function restartMatch() {
+        // ===== إعادة المباراة بموافقة الكل =====
+        function renderRematchUI() {
+            const box = document.getElementById('rematch-box');
+            const btn = document.getElementById('rematch-btn');
+            if (!rematch.active) {
+                box.style.display = 'none';
+                btn.style.display = 'block';
+                btn.disabled = false;
+                return;
+            }
+            btn.style.display = 'none';
+            box.style.display = 'block';
+            const waiting = myId === rematch.requesterId || rematch.myAnswer !== null;
+            document.getElementById('rematch-text').textContent = waiting
+                ? '⏳ بانتظار ردود باقي اللاعبين...'
+                : `🔄 ${rematch.requesterName} عاوز يعيد المباراة. موافق؟ (اللي هيرفض هيرجع للرئيسية)`;
+            document.getElementById('rematch-actions').style.display = waiting ? 'none' : 'flex';
+        }
+
+        function resetRematch() {
+            rematch = { active: false, requesterId: '', requesterName: '', round: 0, responses: {}, myAnswer: null };
+            renderRematchUI();
+        }
+
+        function requestRematch() {
+            if (rematch.active) return;
+            if (connections.length === 0) {
+                restartMatch(matchRound + 1);
+                return;
+            }
+            rematch = { active: true, requesterId: myId, requesterName: me.name, round: matchRound + 1, responses: {}, myAnswer: true };
+            const payload = { type: 'rematch_request', id: myId, name: me.name, round: rematch.round };
+            connections.forEach(c => { if (c.open) c.send(payload); });
+            renderRematchUI();
+            checkRematchDone();
+        }
+
+        function answerRematch(accept) {
+            rematch.myAnswer = accept;
+            const payload = { type: 'rematch_response', id: myId, accept };
+            connections.forEach(c => { if (c.open) c.send(payload); });
+            if (accept) {
+                renderRematchUI();
+                checkRematchDone();
+            } else {
+                setTimeout(leaveToHome, 300);
+            }
+        }
+
+        function checkRematchDone() {
+            if (!rematch.active) return;
+            if (myId !== rematch.requesterId && rematch.myAnswer !== true) return;
+            const pending = Object.keys(players).filter(id =>
+                id !== rematch.requesterId && rematch.responses[id] === undefined);
+            if (pending.length) return;
+            const round = rematch.round;
+            resetRematch();
+            restartMatch(round);
+        }
+
+        function restartMatch(round) {
+            matchRound = round || 0;
             me.score = 0;
             const s = getRandomRespawnPoint();
             me.x = s.x;
@@ -1333,6 +1543,52 @@
             updateTimerUI();
             sendMyState();
             broadcastMatchSync();
+        }
+
+        // ===== الرجوع للصفحة الرئيسية =====
+        function leaveToHome() {
+            const payload = { type: 'bye', id: myId };
+            const oldPeer = peer;
+            connections.forEach(c => {
+                c.__stale = true;
+                if (c.open) { try { c.send(payload); } catch (e) {} }
+            });
+            setTimeout(() => { try { oldPeer && oldPeer.destroy(); } catch (e) {} }, 250);
+
+            connections.length = 0;
+            peer = null;
+            for (const id in players) delete players[id];
+            for (const id in playersSeen) delete playersSeen[id];
+
+            myId = '';
+            activeRoomCode = '';
+            isHost = false;
+            inGame = false;
+            matchEnded = false;
+            matchRound = 0;
+            me.score = 0;
+            me.alive = true;
+            me.vx = 0;
+            me.vy = 0;
+            me.msg = '';
+            me.shockBuffTimer = 0;
+            me.shieldBuffTimer = 0;
+            me.speedBuffTimer = 0;
+            powerOrb.active = false;
+            clearMovementKeys();
+            resetRematch();
+
+            ['gameover-overlay', 'hud-badge', 'match-timer-box', 'chat-box', 'room-waiting-box', 'joined-waiting-banner']
+                .forEach(id => document.getElementById(id).style.display = 'none');
+            ['shock-buff-pill', 'shield-buff-pill', 'speed-buff-pill']
+                .forEach(id => document.getElementById(id).style.display = 'none');
+            document.getElementById('killfeed').innerHTML = '';
+            document.getElementById('lobby-overlay').style.display = 'flex';
+            document.getElementById('created-code').innerText = '---';
+            document.getElementById('create-room-btn').disabled = false;
+            document.getElementById('join-room-btn').disabled = false;
+            document.getElementById('lobby-status').innerText = '';
+            refreshLobbyRoster();
         }
 
         function update(dt) {

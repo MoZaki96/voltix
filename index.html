@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VOLTIX</title>
+    <link rel="icon" type="image/png" href="عشان-الايمبد.png">
+    <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+    <style>
+        :root {
+            --volt-cyan: #00f5d4;
+            --volt-danger: #ff2a55;
+            --volt-dark: #070d14;
+            --volt-panel: rgba(9, 18, 28, 0.92);
+        }
+        body {
+            margin: 0;
+            overflow: hidden;
+            background-color: var(--volt-dark);
+            color: #e6fffa;
+            font-family: system-ui, -apple-system, sans-serif;
+            user-select: none;
+        }
+
+        /* شاشة البداية المودال */
+        #lobby-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(4, 9, 15, 0.85);
+            backdrop-filter: blur(8px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 30;
+        }
+        #lobby-card {
+            background: var(--volt-panel);
+            border: 1px solid rgba(0, 245, 212, 0.4);
+            box-shadow: 0 0 35px rgba(0, 245, 212, 0.18);
+            padding: 24px;
+            border-radius: 16px;
+            width: 320px;
+            max-width: 92vw;
+        }
+        .brand {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 18px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid rgba(0, 245, 212, 0.2);
+        }
+        .brand img {
+            width: 40px;
+            height: 40px;
+            object-fit: contain;
+            filter: drop-shadow(0 0 10px rgba(0, 245, 212, 0.8));
+        }
+        .brand-title {
+            font-size: 22px;
+            font-weight: 900;
+            letter-spacing: 2px;
+            color: var(--volt-cyan);
+            text-shadow: 0 0 12px rgba(0, 245, 212, 0.65);
+        }
+        label {
+            display: block;
+            font-size: 13px;
+            font-weight: bold;
+            margin-top: 12px;
+            color: #cbe9f5;
+        }
+        input, button {
+            width: 100%;
+            padding: 9px 10px;
+            margin-top: 6px;
+            border-radius: 8px;
+            border: 1px solid rgba(0, 245, 212, 0.28);
+            background: rgba(15, 30, 46, 0.95);
+            color: #fff;
+            box-sizing: border-box;
+            font-size: 14px;
+            outline: none;
+        }
+        input:focus {
+            border-color: var(--volt-cyan);
+            box-shadow: 0 0 8px rgba(0, 245, 212, 0.3);
+        }
+        button {
+            background: linear-gradient(135deg, #00f5d4, #06b6d4);
+            color: #031318;
+            font-weight: 800;
+            border: none;
+            cursor: pointer;
+            transition: transform 0.12s ease, box-shadow 0.2s ease;
+        }
+        button:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 0 14px rgba(0, 245, 212, 0.5);
+        }
+        .btn-secondary {
+            background: rgba(0, 245, 212, 0.14);
+            color: var(--volt-cyan);
+            border: 1px solid rgba(0, 245, 212, 0.45);
+        }
+        .divider {
+            text-align: center;
+            font-size: 12px;
+            color: #7da3b3;
+            margin: 14px 0 6px;
+        }
+        .room-created-box {
+            margin-top: 12px;
+            padding: 10px;
+            border-radius: 8px;
+            background: rgba(0, 245, 212, 0.08);
+            border: 1px dashed rgba(0, 245, 212, 0.5);
+            display: none;
+        }
+        .room-code-text {
+            font-family: monospace;
+            font-size: 13px;
+            color: var(--volt-cyan);
+            word-break: break-all;
+            margin-bottom: 8px;
+            cursor: pointer;
+        }
+        #lobby-status {
+            margin-top: 10px;
+            font-size: 12px;
+            color: #00f5d4;
+            min-height: 18px;
+        }
+
+        /* شارة صغيرة غير مزعجة بعد الدخول */
+        #hud-badge {
+            display: none;
+            position: fixed;
+            top: 14px;
+            right: 14px;
+            z-index: 10;
+            background: rgba(9, 18, 28, 0.75);
+            border: 1px solid rgba(0, 245, 212, 0.3);
+            padding: 7px 12px;
+            border-radius: 10px;
+            font-size: 12px;
+            color: #cbe9f5;
+            cursor: pointer;
+            backdrop-filter: blur(6px);
+        }
+        #hud-badge span {
+            color: var(--volt-cyan);
+            font-weight: bold;
+        }
+
+        #killfeed {
+            position: fixed;
+            top: 14px;
+            left: 14px;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            max-width: 320px;
+            pointer-events: none;
+        }
+        .kill-toast {
+            background: rgba(20, 10, 18, 0.88);
+            border-right: 4px solid var(--volt-danger);
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-size: 13px;
+            box-shadow: 0 0 12px rgba(255, 42, 85, 0.25);
+        }
+
+        #chat-box {
+            display: none;
+            position: fixed;
+            bottom: 14px;
+            right: 14px;
+            gap: 6px;
+            z-index: 10;
+        }
+        #chat-input { width: 210px; margin: 0; padding: 7px 10px; font-size: 13px; }
+        #chat-btn { width: 65px; margin: 0; padding: 7px; font-size: 13px; }
+
+        canvas { display: block; }
+    </style>
+</head>
+<body>
+
+    <!-- واجهة اختيار الاسم وإنشاء أو الانضمام لغرفة -->
+    <div id="lobby-overlay">
+        <div id="lobby-card">
+            <div class="brand">
+                <img src="عشان-الايمبد.png" alt="Voltix Logo" onerror="this.style.display='none'">
+                <div class="brand-title">VOLTIX</div>
+            </div>
+
+            <label for="username">اسمك في اللعبة</label>
+            <input type="text" id="username" placeholder="اكتب اسمك..." value="VoltPlayer" maxlength="16">
+
+            <button onclick="createRoom()">⚡ إنشاء غرفة</button>
+
+            <div id="room-created-box" class="room-created-box">
+                <div style="font-size: 12px; color: #b8dce8; margin-bottom: 4px;">كود الغرفة (اضغط لنسخه وإرساله لصحابك):</div>
+                <div id="created-code" class="room-code-text" onclick="copyCreatedCode()">جاري إنشاء الكود...</div>
+                <button class="btn-secondary" onclick="enterGame()">دخول الساحة الآن</button>
+            </div>
+
+            <div class="divider">— أو —</div>
+
+            <label for="friend-id">انضمام لغرفة بكود صاحبك</label>
+            <input type="text" id="friend-id" placeholder="اكتب أو الزق كود الغرفة هنا...">
+            <button class="btn-secondary" onclick="joinRoom()">انضمام لغرفة</button>
+
+            <div id="lobby-status"></div>
+        </div>
+    </div>
+
+    <!-- شارة صغيرة تظهر بعد إخفاء اللوبي لنسخ الكود بضغطة واحدة -->
+    <div id="hud-badge" onclick="copyRoomIdFromBadge()" title="اضغط لنسخ كود الغرفة">
+        ⚡ كود الغرفة: <span id="badge-code">---</span> | <span id="badge-players">0</span> متصل
+    </div>
+
+    <div id="killfeed"></div>
+
+    <div id="chat-box">
+        <input type="text" id="chat-input" placeholder="رسالة سريعة..." maxlength="30">
+        <button id="chat-btn" onclick="sendChat()">إرسال</button>
+    </div>
+
+    <canvas id="gameCanvas"></canvas>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+
+        function getArena() {
+            const marginX = Math.max(95, canvas.width * 0.15);
+            const marginY = Math.max(85, canvas.height * 0.15);
+            return {
+                left: marginX,
+                right: canvas.width - marginX,
+                top: marginY,
+                bottom: canvas.height - marginY
+            };
+        }
+
+        const colors = ['#00f5d4', '#38bdf8', '#a855f7', '#facc15', '#fb7185', '#34d399'];
+        const myColor = colors[Math.floor(Math.random() * colors.length)];
+        let myId = '';
+        let activeRoomCode = '';
+        let inGame = false;
+
+        function getSafeSpawn() {
+            const a = getArena();
+            return {
+                x: (a.left + a.right) / 2 + (Math.random() * 120 - 60),
+                y: (a.top + a.bottom) / 2 + (Math.random() * 120 - 60)
+            };
+        }
+
+        const spawn = getSafeSpawn();
+        const me = {
+            x: spawn.x,
+            y: spawn.y,
+            vx: 0,
+            vy: 0,
+            radius: 20,
+            color: myColor,
+            name: 'VoltPlayer',
+            score: 0,
+            alive: true,
+            respawnTimer: 0,
+            lastHitById: null,
+            lastHitByName: '',
+            lastHitTime: 0,
+            msg: '',
+            msgTimer: 0,
+            dashing: 0,
+            spaceBoostActive: false
+        };
+
+        let dashCooldown = 0;
+        const players = {};
+        const connections = [];
+
+        const peer = new Peer();
+
+        peer.on('open', (id) => {
+            myId = id;
+        });
+
+        function updateBadge() {
+            document.getElementById('badge-code').innerText = activeRoomCode || myId || '---';
+            document.getElementById('badge-players').innerText = connections.length;
+        }
+
+        function copyCreatedCode() {
+            if (!myId) return;
+            navigator.clipboard.writeText(myId);
+            document.getElementById('lobby-status').innerText = 'تم نسخ كود الغرفة! ابعته لصحابك.';
+        }
+
+        function copyRoomIdFromBadge() {
+            const code = activeRoomCode || myId;
+            if (!code) return;
+            navigator.clipboard.writeText(code);
+            addKillFeed('📋 تم نسخ كود الغرفة!');
+        }
+
+        function createRoom() {
+            me.name = document.getElementById('username').value.trim() || 'VoltPlayer';
+            if (!myId) {
+                document.getElementById('lobby-status').innerText = 'جاري تجهيز الاتصال، ثانية واحدة...';
+                peer.once('open', (id) => {
+                    myId = id;
+                    activeRoomCode = id;
+                    showCreatedRoomBox(id);
+                });
+                return;
+            }
+            activeRoomCode = myId;
+            showCreatedRoomBox(myId);
+        }
+
+        function showCreatedRoomBox(code) {
+            document.getElementById('created-code').innerText = code;
+            document.getElementById('room-created-box').style.display = 'block';
+            document.getElementById('lobby-status').innerText = 'الغرفة جاهزة! انسخ الكود أو ادخل الساحة فوراً.';
+        }
+
+        function enterGame() {
+            me.name = document.getElementById('username').value.trim() || 'VoltPlayer';
+            inGame = true;
+            document.getElementById('lobby-overlay').style.display = 'none';
+            document.getElementById('hud-badge').style.display = 'block';
+            document.getElementById('chat-box').style.display = 'flex';
+            updateBadge();
+            sendMyState();
+        }
+
+        function joinRoom() {
+            const friendId = document.getElementById('friend-id').value.trim();
+            if (!friendId) {
+                document.getElementById('lobby-status').innerText = 'اكتب كود الغرفة الأول!';
+                return;
+            }
+            me.name = document.getElementById('username').value.trim() || 'VoltPlayer';
+            activeRoomCode = friendId;
+            document.getElementById('lobby-status').innerText = 'جاري الاتصال بالغرفة...';
+
+            const conn = peer.connect(friendId);
+            setupConnection(conn, true);
+        }
+
+        peer.on('connection', (conn) => {
+            setupConnection(conn, false);
+        });
+
+        function addKillFeed(text) {
+            const feed = document.getElementById('killfeed');
+            const item = document.createElement('div');
+            item.className = 'kill-toast';
+            item.innerHTML = text;
+            feed.prepend(item);
+            setTimeout(() => item.remove(), 3500);
+        }
+
+        function setupConnection(conn, isJoiningLobby) {
+            conn.on('open', () => {
+                connections.push(conn);
+                updateBadge();
+                sendMyState();
+
+                if (isJoiningLobby && !inGame) {
+                    enterGame();
+                }
+            });
+
+            conn.on('data', (data) => {
+                if (data.type === 'state') {
+                    players[data.id] = data.player;
+                    broadcastExcept(data, conn.peer);
+                } else if (data.type === 'shove') {
+                    // لو حد خبطني بزقة Space قوية، أتحرك فوراً في الاتجاه ده ويتسجل إنه زقني
+                    if (data.targetId === myId && me.alive) {
+                        me.vx += data.vx;
+                        me.vy += data.vy;
+                        me.lastHitById = data.shoverId;
+                        me.lastHitByName = data.shoverName;
+                        me.lastHitTime = Date.now();
+                        sendMyState();
+                    }
+                    broadcastExcept(data, conn.peer);
+                } else if (data.type === 'ko') {
+                    if (data.killerId === myId) {
+                        me.score += 1;
+                        sendMyState();
+                    }
+                    addKillFeed(data.message);
+                    broadcastExcept(data, conn.peer);
+                }
+            });
+
+            conn.on('close', () => {
+                delete players[conn.peer];
+                const idx = connections.indexOf(conn);
+                if (idx > -1) connections.splice(idx, 1);
+                updateBadge();
+            });
+        }
+
+        function broadcastExcept(data, excludePeerId) {
+            connections.forEach(c => {
+                if (c.open && c.peer !== excludePeerId) {
+                    c.send(data);
+                }
+            });
+        }
+
+        function broadcastShove(targetId, vx, vy) {
+            const payload = {
+                type: 'shove',
+                targetId,
+                shoverId: myId,
+                shoverName: me.name,
+                vx,
+                vy
+            };
+            connections.forEach(conn => {
+                if (conn.open) conn.send(payload);
+            });
+        }
+
+        function broadcastKo(killerId, message) {
+            const payload = { type: 'ko', killerId, message };
+            connections.forEach(conn => {
+                if (conn.open) conn.send(payload);
+            });
+        }
+
+        function sendMyState() {
+            me.name = document.getElementById('username').value.trim() || 'VoltPlayer';
+            const payload = { type: 'state', id: myId, player: me };
+            connections.forEach(conn => {
+                if (conn.open) conn.send(payload);
+            });
+        }
+
+        function sendChat() {
+            const input = document.getElementById('chat-input');
+            if (input.value.trim() !== '') {
+                me.msg = input.value.trim();
+                me.msgTimer = 180;
+                input.value = '';
+                sendMyState();
+            }
+        }
+
+        document.getElementById('chat-input').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') sendChat();
+        });
+
+        const keys = {};
+        window.addEventListener('keydown', (e) => {
+            if (!inGame || document.activeElement.tagName === 'INPUT') return;
+            const k = e.key.toLowerCase();
+            keys[k] = true;
+
+            // Space للاندفاع والزق القوي
+            if (e.code === 'Space' && dashCooldown <= 0 && me.alive) {
+                e.preventDefault();
+                me.dashing = 12;
+                me.spaceBoostActive = true;
+                dashCooldown = 35;
+            }
+        });
+        window.addEventListener('keyup', (e) => keys[e.key.toLowerCase()] = false);
+
+        function handlePlayerCollisions() {
+            if (!me.alive) return;
+
+            for (const id in players) {
+                const other = players[id];
+                if (!other || !other.alive) continue;
+
+                const dx = other.x - me.x;
+                const dy = other.y - me.y;
+                const dist = Math.hypot(dx, dy);
+                const minDist = me.radius + other.radius;
+
+                if (dist > 0 && dist < minDist) {
+                    const nx = dx / dist;
+                    const ny = dy / dist;
+                    const overlap = minDist - dist;
+
+                    me.x -= nx * (overlap * 0.45);
+                    me.y -= ny * (overlap * 0.45);
+
+                    // زقة قوية لما أكون ضاغط Space / Dash
+                    if (me.spaceBoostActive || me.dashing > 0) {
+                        const shoveForce = 22;
+                        broadcastShove(id, nx * shoveForce, ny * shoveForce);
+                        me.vx = -nx * 7;
+                        me.vy = -ny * 7;
+                        me.spaceBoostActive = false;
+                    } else {
+                        me.vx = -nx * 6;
+                        me.vy = -ny * 6;
+                    }
+                }
+            }
+        }
+
+        function checkDangerEdges() {
+            if (!me.alive) return;
+            const a = getArena();
+            const hitEdge =
+                me.x - me.radius <= a.left ||
+                me.x + me.radius >= a.right ||
+                me.y - me.radius <= a.top ||
+                me.y + me.radius >= a.bottom;
+
+            if (hitEdge) {
+                me.alive = false;
+                me.respawnTimer = 110;
+                me.vx = 0;
+                me.vy = 0;
+                me.spaceBoostActive = false;
+
+                const recentShover = (Date.now() - me.lastHitTime) < 3500 && me.lastHitById;
+                const msg = recentShover
+                    ? `⚡ <strong>${me.lastHitByName}</strong> زق <strong>${me.name}</strong> للحافة الحمراء!`
+                    : `💥 <strong>${me.name}</strong> لمس الحافة الحمراء!`;
+
+                addKillFeed(msg);
+                broadcastKo(recentShover ? me.lastHitById : null, msg);
+                me.lastHitById = null;
+                sendMyState();
+            }
+        }
+
+        function update() {
+            let moved = false;
+
+            if (!me.alive) {
+                if (me.respawnTimer > 0) {
+                    me.respawnTimer--;
+                    if (me.respawnTimer === 0) {
+                        const s = getSafeSpawn();
+                        me.x = s.x;
+                        me.y = s.y;
+                        me.vx = 0;
+                        me.vy = 0;
+                        me.alive = true;
+                        sendMyState();
+                    }
+                }
+            } else if (inGame) {
+                const moveSpeed = me.dashing > 0 ? 11.5 : 5;
+                let ix = 0;
+                let iy = 0;
+
+                if (keys['arrowup'] || keys['w']) iy -= 1;
+                if (keys['arrowdown'] || keys['s']) iy += 1;
+                if (keys['arrowleft'] || keys['a']) ix -= 1;
+                if (keys['arrowright'] || keys['d']) ix += 1;
+
+                if (ix !== 0 || iy !== 0) {
+                    const len = Math.hypot(ix, iy);
+                    me.x += (ix / len) * moveSpeed;
+                    me.y += (iy / len) * moveSpeed;
+                    moved = true;
+                }
+
+                if (Math.abs(me.vx) > 0.1 || Math.abs(me.vy) > 0.1) {
+                    me.x += me.vx;
+                    me.y += me.vy;
+                    me.vx *= 0.88;
+                    me.vy *= 0.88;
+                    moved = true;
+                } else {
+                    me.vx = 0;
+                    me.vy = 0;
+                }
+
+                if (me.dashing > 0) {
+                    me.dashing--;
+                    if (me.dashing === 0) me.spaceBoostActive = false;
+                    moved = true;
+                }
+                if (dashCooldown > 0) dashCooldown--;
+
+                handlePlayerCollisions();
+                checkDangerEdges();
+            }
+
+            if (me.msgTimer > 0) {
+                me.msgTimer--;
+                if (me.msgTimer === 0) {
+                    me.msg = '';
+                    moved = true;
+                }
+            }
+
+            if (moved) sendMyState();
+        }
+
+        function drawArena() {
+            const a = getArena();
+            const w = a.right - a.left;
+            const h = a.bottom - a.top;
+
+            ctx.save();
+            ctx.strokeStyle = 'rgba(255, 42, 85, 0.85)';
+            ctx.lineWidth = 4;
+            ctx.shadowColor = '#ff2a55';
+            ctx.shadowBlur = 18;
+            ctx.strokeRect(a.left, a.top, w, h);
+
+            ctx.fillStyle = 'rgba(255, 42, 85, 0.06)';
+            ctx.fillRect(0, 0, canvas.width, a.top);
+            ctx.fillRect(0, a.bottom, canvas.width, canvas.height - a.bottom);
+            ctx.fillRect(0, a.top, a.left, h);
+            ctx.fillRect(a.right, a.top, canvas.width - a.right, h);
+
+            ctx.shadowBlur = 0;
+            ctx.strokeStyle = 'rgba(0, 245, 212, 0.07)';
+            ctx.lineWidth = 1;
+            for (let x = a.left; x <= a.right; x += 50) {
+                ctx.beginPath(); ctx.moveTo(x, a.top); ctx.lineTo(x, a.bottom); ctx.stroke();
+            }
+            for (let y = a.top; y <= a.bottom; y += 50) {
+                ctx.beginPath(); ctx.moveTo(a.left, y); ctx.lineTo(a.right, y); ctx.stroke();
+            }
+            ctx.restore();
+        }
+
+        function drawPlayer(p) {
+            if (!p || !p.alive) return;
+            ctx.save();
+
+            ctx.shadowColor = p.color;
+            ctx.shadowBlur = p.dashing > 0 ? 30 : 15;
+
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.radius || 20, 0, Math.PI * 2);
+            ctx.fillStyle = p.color;
+            ctx.fill();
+            ctx.lineWidth = 2.5;
+            ctx.strokeStyle = '#ffffff';
+            ctx.stroke();
+
+            ctx.shadowBlur = 0;
+
+            ctx.fillStyle = '#070d14';
+            ctx.beginPath();
+            ctx.arc(p.x - 6, p.y - 3, 3.5, 0, Math.PI * 2);
+            ctx.arc(p.x + 6, p.y - 3, 3.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#e6fffa';
+            ctx.font = 'bold 13px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(`${p.name} ⚡${p.score || 0}`, p.x, p.y + 37);
+
+            if (p.msg) {
+                ctx.fillStyle = 'rgba(0, 245, 212, 0.95)';
+                ctx.fillRect(p.x - 65, p.y - 56, 130, 24);
+                ctx.fillStyle = '#031318';
+                ctx.font = 'bold 12px sans-serif';
+                ctx.fillText(p.msg, p.x, p.y - 40);
+            }
+
+            ctx.restore();
+        }
+
+        function gameLoop() {
+            ctx.fillStyle = 'rgba(7, 13, 20, 0.45)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            drawArena();
+            update();
+
+            for (const id in players) {
+                drawPlayer(players[id]);
+            }
+            drawPlayer(me);
+
+            if (inGame && !me.alive) {
+                ctx.save();
+                ctx.fillStyle = 'rgba(255, 42, 85, 0.92)';
+                ctx.font = 'bold 26px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('⚡ تم إقصاؤك! جاري العودة للساحة...', canvas.width / 2, canvas.height / 2);
+                ctx.restore();
+            }
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        setInterval(() => {
+            if (inGame) sendMyState();
+        }, 1000);
+        gameLoop();
+    </script>
+</body>
+</html>

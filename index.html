@@ -11,8 +11,9 @@
             --volt-cyan: #00f5d4;
             --volt-danger: #ff2a55;
             --volt-shock: #ff9f1c;
+            --volt-shield: #38bdf8;
             --volt-dark: #070d14;
-            --volt-panel: rgba(9, 18, 28, 0.92);
+            --volt-panel: rgba(9, 18, 28, 0.94);
         }
         body {
             margin: 0;
@@ -23,11 +24,11 @@
             user-select: none;
         }
 
-        /* شاشة البداية المودال */
+        /* شاشة الدخول والانتظار */
         #lobby-overlay {
             position: fixed;
             inset: 0;
-            background: rgba(4, 9, 15, 0.85);
+            background: rgba(4, 9, 15, 0.88);
             backdrop-filter: blur(8px);
             display: flex;
             align-items: center;
@@ -40,8 +41,10 @@
             box-shadow: 0 0 35px rgba(0, 245, 212, 0.18);
             padding: 20px 24px;
             border-radius: 16px;
-            width: 340px;
+            width: 350px;
             max-width: 92vw;
+            max-height: 92vh;
+            overflow-y: auto;
         }
         .brand {
             display: flex;
@@ -133,10 +136,10 @@
             color: #7da3b3;
             margin: 11px 0 4px;
         }
-        .room-created-box {
-            margin-top: 10px;
-            padding: 10px;
-            border-radius: 8px;
+        #room-waiting-box {
+            margin-top: 12px;
+            padding: 12px;
+            border-radius: 10px;
             background: rgba(0, 245, 212, 0.08);
             border: 1px dashed rgba(0, 245, 212, 0.5);
             display: none;
@@ -148,6 +151,39 @@
             word-break: break-all;
             margin-bottom: 8px;
             cursor: pointer;
+            background: rgba(5, 12, 20, 0.7);
+            padding: 6px;
+            border-radius: 6px;
+        }
+        .joined-list-title {
+            font-size: 12px;
+            font-weight: bold;
+            color: #cbe9f5;
+            margin-top: 6px;
+        }
+        #joined-players-list {
+            list-style: none;
+            padding: 0;
+            margin: 6px 0 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        .joined-player-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            background: rgba(15, 30, 46, 0.85);
+            padding: 6px 10px;
+            border-radius: 7px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .player-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            flex-shrink: 0;
         }
         #lobby-status {
             margin-top: 8px;
@@ -196,20 +232,33 @@
             backdrop-filter: blur(6px);
         }
 
-        #buff-indicator {
-            display: none;
+        #buff-indicators {
             position: fixed;
             top: 52px;
             right: 14px;
             z-index: 10;
-            background: rgba(45, 22, 4, 0.9);
-            border: 1px solid var(--volt-shock);
-            box-shadow: 0 0 16px rgba(255, 159, 28, 0.45);
-            padding: 7px 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .buff-pill {
+            display: none;
+            padding: 6px 12px;
             border-radius: 10px;
             font-size: 12px;
             font-weight: bold;
+        }
+        #shock-buff-pill {
+            background: rgba(45, 22, 4, 0.92);
+            border: 1px solid var(--volt-shock);
+            box-shadow: 0 0 14px rgba(255, 159, 28, 0.4);
             color: #ffd166;
+        }
+        #shield-buff-pill {
+            background: rgba(7, 32, 52, 0.92);
+            border: 1px solid var(--volt-shield);
+            box-shadow: 0 0 14px rgba(56, 189, 248, 0.4);
+            color: #7dd3fc;
         }
 
         #killfeed {
@@ -220,7 +269,7 @@
             display: flex;
             flex-direction: column;
             gap: 6px;
-            max-width: 350px;
+            max-width: 360px;
             pointer-events: none;
         }
         .kill-toast {
@@ -243,13 +292,13 @@
         #chat-input { width: 210px; margin: 0; padding: 7px 10px; font-size: 13px; }
         #chat-btn { width: 65px; margin: 0; padding: 7px; font-size: 13px; }
 
-        /* شاشة نهاية الجيم */
+        /* شاشة نهاية الجيم والترتيب */
         #gameover-overlay {
             display: none;
             position: fixed;
             inset: 0;
-            background: rgba(4, 9, 15, 0.85);
-            backdrop-filter: blur(7px);
+            background: rgba(4, 9, 15, 0.88);
+            backdrop-filter: blur(8px);
             align-items: center;
             justify-content: center;
             z-index: 25;
@@ -260,7 +309,7 @@
             box-shadow: 0 0 35px rgba(0, 245, 212, 0.22);
             padding: 24px;
             border-radius: 16px;
-            width: 330px;
+            width: 360px;
             max-width: 92vw;
             text-align: center;
         }
@@ -268,12 +317,33 @@
             font-size: 22px;
             font-weight: 900;
             color: var(--volt-cyan);
-            margin-bottom: 10px;
+            margin-bottom: 6px;
         }
         #gameover-winner {
-            font-size: 16px;
-            margin-bottom: 16px;
+            font-size: 15px;
+            margin-bottom: 14px;
             color: #ffd166;
+        }
+        #standings-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 16px;
+            text-align: right;
+        }
+        .standing-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(15, 30, 46, 0.9);
+            border: 1px solid rgba(0, 245, 212, 0.2);
+            padding: 9px 12px;
+            border-radius: 9px;
+            font-size: 14px;
+        }
+        .standing-row.first-place {
+            border-color: #ffd166;
+            background: rgba(65, 45, 8, 0.45);
         }
 
         canvas { display: block; }
@@ -281,7 +351,7 @@
 </head>
 <body>
 
-    <!-- شاشة البداية -->
+    <!-- شاشة الدخول والانتظار -->
     <div id="lobby-overlay">
         <div id="lobby-card">
             <div class="brand">
@@ -307,10 +377,18 @@
 
             <button onclick="createRoom()">⚡ إنشاء غرفة</button>
 
-            <div id="room-created-box" class="room-created-box">
+            <div id="room-waiting-box">
                 <div style="font-size: 12px; color: #b8dce8; margin-bottom: 4px;">كود الغرفة (اضغط لنسخه وإرساله لصحابك):</div>
                 <div id="created-code" class="room-code-text" onclick="copyCreatedCode()">جاري إنشاء الكود...</div>
-                <button class="btn-secondary" onclick="enterGame()">دخول الساحة الآن</button>
+
+                <div class="joined-list-title">اللاعبون المسجلون في الغرفة:</div>
+                <ul id="joined-players-list"></ul>
+
+                <button onclick="startMatchForEveryone()">🚀 ابدأ الجيم</button>
+            </div>
+
+            <div id="joined-waiting-banner" style="display:none; margin-top:12px; padding:10px; border-radius:8px; background:rgba(0,245,212,0.08); border:1px solid rgba(0,245,212,0.35); font-size:13px; color:#00f5d4;">
+                ✅ تم تسجيلك في الغرفة! بانتظار منشئ الغرفة يضغط <strong>ابدأ الجيم</strong>...
             </div>
 
             <div class="divider">— أو —</div>
@@ -329,8 +407,9 @@
 
     <div id="match-timer-box">⏱ <span id="match-timer-text">05:00</span></div>
 
-    <div id="buff-indicator">
-        ⚡ صاعق كهربائي نشط: <span id="buff-timer">10.0</span>ث
+    <div id="buff-indicators">
+        <div id="shock-buff-pill" class="buff-pill">⚡ صاعق كهربائي: <span id="shock-buff-timer">3.0</span>ث</div>
+        <div id="shield-buff-pill" class="buff-pill">🛡️ شيلد حماية: <span id="shield-buff-timer">3.0</span>ث</div>
     </div>
 
     <div id="killfeed"></div>
@@ -340,11 +419,12 @@
         <button id="chat-btn" onclick="sendChat()">إرسال</button>
     </div>
 
-    <!-- شاشة نهاية الجيم -->
+    <!-- شاشة نهاية الجيم والترتيب -->
     <div id="gameover-overlay">
         <div id="gameover-card">
             <div id="gameover-title">🏁 انتهى الجيم!</div>
             <div id="gameover-winner"></div>
+            <div id="standings-list"></div>
             <button onclick="restartMatch()">🔄 بدء جيم جديد</button>
         </div>
     </div>
@@ -386,29 +466,65 @@
                 swatch.classList.add('selected');
                 selectedColor = c;
                 me.color = selectedColor;
+                refreshLobbyRoster();
+                sendMyState();
             };
             pickerEl.appendChild(swatch);
         });
 
         let myId = '';
         let activeRoomCode = '';
+        let isHost = false;
         let inGame = false;
         let matchDurationSec = 5 * 60;
         let matchTimeLeft = 5 * 60;
         let matchEnded = false;
 
-        function getSafeSpawn() {
+        // رسبون عشوائي بعيد عن مكان الموت واللاعبين الآخرين
+        function getRandomRespawnPoint(avoidX, avoidY) {
             const a = getArena();
-            return {
-                x: (a.left + a.right) / 2 + (Math.random() * 140 - 70),
-                y: (a.top + a.bottom) / 2 + (Math.random() * 140 - 70)
-            };
+            const pad = 55;
+            const minX = a.left + pad;
+            const maxX = Math.max(minX + 40, a.right - pad);
+            const minY = a.top + pad;
+            const maxY = Math.max(minY + 40, a.bottom - pad);
+
+            let bestX = (minX + maxX) / 2;
+            let bestY = (minY + maxY) / 2;
+            let bestScore = -1;
+
+            for (let i = 0; i < 16; i++) {
+                const cx = minX + Math.random() * (maxX - minX);
+                const cy = minY + Math.random() * (maxY - minY);
+
+                let minDistToOthers = Infinity;
+                for (const id in players) {
+                    const p = players[id];
+                    if (p && p.alive) {
+                        const d = Math.hypot(cx - p.x, cy - p.y);
+                        if (d < minDistToOthers) minDistToOthers = d;
+                    }
+                }
+                if (minDistToOthers === Infinity) minDistToOthers = 500;
+
+                const distFromDeath = (typeof avoidX === 'number' && typeof avoidY === 'number')
+                    ? Math.hypot(cx - avoidX, cy - avoidY)
+                    : 300;
+
+                const score = minDistToOthers + distFromDeath * 0.6;
+                if (score > bestScore) {
+                    bestScore = score;
+                    bestX = cx;
+                    bestY = cy;
+                }
+            }
+            return { x: bestX, y: bestY };
         }
 
-        const spawn = getSafeSpawn();
+        const initSpawn = getRandomRespawnPoint();
         const me = {
-            x: spawn.x,
-            y: spawn.y,
+            x: initSpawn.x,
+            y: initSpawn.y,
             vx: 0,
             vy: 0,
             radius: 20,
@@ -417,6 +533,7 @@
             score: 0,
             alive: true,
             respawnTimer: 0,
+            spawnInvulnTimer: 0, // ثانية واحدة رسبون شيلد (لا يقتل ولا يُقتل)
             lastHitById: null,
             lastHitByName: '',
             lastHitTime: 0,
@@ -424,15 +541,18 @@
             msgTimer: 0,
             dashing: 0,
             spaceBoostActive: false,
-            shockBuffTimer: 0
+            shockBuffTimer: 0,
+            shieldBuffTimer: 0
         };
 
-        const shockOrb = {
+        // كائن البف (إما 'shock' صاعق أو 'shield' شيلد) - ظهور متأخر شوية
+        const powerOrb = {
             active: false,
+            kind: 'shock',
             x: 0,
             y: 0,
-            radius: 16,
-            spawnCooldown: 180
+            radius: 17,
+            spawnCooldown: 540 // حوالي 9 ثواني في البداية ثم ظهور متأخر كل ~16 ثانية
         };
 
         let dashCooldown = 0;
@@ -462,6 +582,42 @@
             document.getElementById('badge-players').innerText = connections.length;
         }
 
+        function refreshLobbyRoster() {
+            const listEl = document.getElementById('joined-players-list');
+            if (!listEl) return;
+            listEl.innerHTML = '';
+
+            const roster = [{
+                name: document.getElementById('username').value.trim() || me.name || 'VoltPlayer',
+                color: selectedColor,
+                tag: isHost ? ' (المنشئ)' : ' (أنت)'
+            }];
+
+            for (const id in players) {
+                const p = players[id];
+                if (p) {
+                    roster.push({
+                        name: p.name || 'لاعب',
+                        color: p.color || '#00f5d4',
+                        tag: ''
+                    });
+                }
+            }
+
+            roster.forEach((item) => {
+                const li = document.createElement('li');
+                li.className = 'joined-player-item';
+                const dot = document.createElement('span');
+                dot.className = 'player-dot';
+                dot.style.backgroundColor = item.color;
+                const txt = document.createElement('span');
+                txt.textContent = item.name + item.tag;
+                li.appendChild(dot);
+                li.appendChild(txt);
+                listEl.appendChild(li);
+            });
+        }
+
         function copyCreatedCode() {
             if (!myId) return;
             navigator.clipboard.writeText(myId);
@@ -476,6 +632,7 @@
         }
 
         function createRoom() {
+            isHost = true;
             me.name = document.getElementById('username').value.trim() || 'VoltPlayer';
             me.color = selectedColor;
             const mins = parseInt(document.getElementById('match-minutes').value, 10) || 5;
@@ -483,30 +640,41 @@
             matchTimeLeft = matchDurationSec;
             updateTimerUI();
 
+            const finishCreate = (id) => {
+                myId = id;
+                activeRoomCode = id;
+                document.getElementById('created-code').innerText = id;
+                document.getElementById('room-waiting-box').style.display = 'block';
+                document.getElementById('joined-waiting-banner').style.display = 'none';
+                document.getElementById('lobby-status').innerText = 'الغرفة جاهزة! انتظر صحابك يسجلوا ثم اضغط ابدأ الجيم.';
+                refreshLobbyRoster();
+                sendMyState();
+            };
+
             if (!myId) {
-                document.getElementById('lobby-status').innerText = 'جاري تجهيز الاتصال، ثانية واحدة...';
-                peer.once('open', (id) => {
-                    myId = id;
-                    activeRoomCode = id;
-                    showCreatedRoomBox(id);
-                });
+                document.getElementById('lobby-status').innerText = 'جاري تجهيز الغرفة...';
+                peer.once('open', finishCreate);
                 return;
             }
-            activeRoomCode = myId;
-            showCreatedRoomBox(myId);
+            finishCreate(myId);
         }
 
-        function showCreatedRoomBox(code) {
-            document.getElementById('created-code').innerText = code;
-            document.getElementById('room-created-box').style.display = 'block';
-            document.getElementById('lobby-status').innerText = 'الغرفة جاهزة! انسخ الكود أو ادخل الساحة فوراً.';
-        }
-
-        function enterGame() {
+        function startMatchForEveryone() {
             me.name = document.getElementById('username').value.trim() || 'VoltPlayer';
             me.color = selectedColor;
-            inGame = true;
+            const s = getRandomRespawnPoint();
+            me.x = s.x;
+            me.y = s.y;
+            me.vx = 0;
+            me.vy = 0;
+            me.alive = true;
+            me.score = 0;
+            me.spawnInvulnTimer = 1.0;
+
+            matchTimeLeft = matchDurationSec;
             matchEnded = false;
+            inGame = true;
+
             document.getElementById('lobby-overlay').style.display = 'none';
             document.getElementById('gameover-overlay').style.display = 'none';
             document.getElementById('hud-badge').style.display = 'block';
@@ -515,7 +683,7 @@
             updateBadge();
             updateTimerUI();
             sendMyState();
-            broadcastMatchSync();
+            broadcastStartMatch();
         }
 
         function joinRoom() {
@@ -524,17 +692,18 @@
                 document.getElementById('lobby-status').innerText = 'اكتب كود الغرفة الأول!';
                 return;
             }
+            isHost = false;
             me.name = document.getElementById('username').value.trim() || 'VoltPlayer';
             me.color = selectedColor;
             activeRoomCode = friendId;
-            document.getElementById('lobby-status').innerText = 'جاري الاتصال بالغرفة...';
+            document.getElementById('lobby-status').innerText = 'جاري الانضمام للغرفة...';
 
             const conn = peer.connect(friendId);
-            setupConnection(conn, true);
+            setupConnection(conn);
         }
 
         peer.on('connection', (conn) => {
-            setupConnection(conn, false);
+            setupConnection(conn);
         });
 
         function addKillFeed(text) {
@@ -543,27 +712,54 @@
             item.className = 'kill-toast';
             item.innerHTML = text;
             feed.prepend(item);
-            setTimeout(() => item.remove(), 4000);
+            setTimeout(() => item.remove(), 4200);
         }
 
-        function setupConnection(conn, isJoiningLobby) {
+        function setupConnection(conn) {
             conn.on('open', () => {
                 connections.push(conn);
                 updateBadge();
+                if (!inGame && !isHost) {
+                    document.getElementById('joined-waiting-banner').style.display = 'block';
+                    document.getElementById('lobby-status').innerText = 'تم الاتصال بالغرفة بنجاح!';
+                }
+                refreshLobbyRoster();
                 sendMyState();
-                broadcastMatchSync();
-
-                if (isJoiningLobby && !inGame) {
-                    enterGame();
+                if (isHost) {
+                    broadcastMatchSync();
                 }
             });
 
             conn.on('data', (data) => {
                 if (data.type === 'state') {
                     players[data.id] = data.player;
+                    refreshLobbyRoster();
+                    broadcastExcept(data, conn.peer);
+                } else if (data.type === 'start_match') {
+                    matchDurationSec = data.duration;
+                    matchTimeLeft = data.duration;
+                    matchEnded = false;
+                    inGame = true;
+                    me.score = 0;
+                    me.alive = true;
+                    me.spawnInvulnTimer = 1.0;
+                    const s = getRandomRespawnPoint();
+                    me.x = s.x;
+                    me.y = s.y;
+                    me.vx = 0;
+                    me.vy = 0;
+                    document.getElementById('lobby-overlay').style.display = 'none';
+                    document.getElementById('gameover-overlay').style.display = 'none';
+                    document.getElementById('hud-badge').style.display = 'block';
+                    document.getElementById('match-timer-box').style.display = 'block';
+                    document.getElementById('chat-box').style.display = 'flex';
+                    updateBadge();
+                    updateTimerUI();
+                    sendMyState();
                     broadcastExcept(data, conn.peer);
                 } else if (data.type === 'shove') {
-                    if (data.targetId === myId && me.alive && !matchEnded) {
+                    // لو عليّ شيلد أو رسبون شيلد مش بتزق
+                    if (data.targetId === myId && me.alive && !matchEnded && me.spawnInvulnTimer <= 0 && me.shieldBuffTimer <= 0) {
                         me.vx += data.vx;
                         me.vy += data.vy;
                         me.lastHitById = data.shoverId;
@@ -573,35 +769,42 @@
                     }
                     broadcastExcept(data, conn.peer);
                 } else if (data.type === 'shock_ko') {
-                    if (data.victimId === myId && me.alive && !matchEnded) {
+                    // لو عليّ شيلد أو رسبون شيلد مش بنصعق
+                    if (data.victimId === myId && me.alive && !matchEnded && me.spawnInvulnTimer <= 0 && me.shieldBuffTimer <= 0) {
                         eliminateMe(data.shockerId, data.shockerName, true);
                     }
                     broadcastExcept(data, conn.peer);
-                } else if (data.type === 'steal_score') {
-                    // لو حد قتلني وليه حق ياخد مني سكور، أنقص مني 1 وأبلغه
-                    if (data.victimId === myId && me.score > 0) {
-                        me.score -= 1;
+                } else if (data.type === 'kill_reward') {
+                    // لو أنا القاتل: لو الضحية كان معاه سكور يتخصم منه 1 وأنا أخد +2، ولو 0 أخد +1
+                    if (data.killerId === myId) {
+                        const hadScore = data.victimHadScore;
+                        me.score += hadScore ? 2 : 1;
+                        if (hadScore) {
+                            broadcastDeductVictimScore(data.victimId);
+                        }
                         sendMyState();
-                        broadcastConfirmSteal(data.killerId, me.name);
                     }
                     broadcastExcept(data, conn.peer);
-                } else if (data.type === 'confirm_steal') {
-                    if (data.killerId === myId) {
-                        me.score += 1;
+                } else if (data.type === 'deduct_score') {
+                    if (data.victimId === myId && me.score > 0) {
+                        me.score -= 1;
                         sendMyState();
                     }
                     broadcastExcept(data, conn.peer);
                 } else if (data.type === 'orb_sync') {
-                    shockOrb.active = data.active;
-                    shockOrb.x = data.x;
-                    shockOrb.y = data.y;
+                    powerOrb.active = data.active;
+                    powerOrb.kind = data.kind;
+                    powerOrb.x = data.x;
+                    powerOrb.y = data.y;
                     broadcastExcept(data, conn.peer);
                 } else if (data.type === 'match_sync') {
                     matchDurationSec = data.duration;
                     matchTimeLeft = data.timeLeft;
                     matchEnded = data.ended;
                     updateTimerUI();
-                    if (!matchEnded) {
+                    if (matchEnded) {
+                        showStandingsModal();
+                    } else {
                         document.getElementById('gameover-overlay').style.display = 'none';
                     }
                     broadcastExcept(data, conn.peer);
@@ -616,6 +819,7 @@
                 const idx = connections.indexOf(conn);
                 if (idx > -1) connections.splice(idx, 1);
                 updateBadge();
+                refreshLobbyRoster();
             });
         }
 
@@ -624,6 +828,13 @@
                 if (c.open && c.peer !== excludePeerId) {
                     c.send(data);
                 }
+            });
+        }
+
+        function broadcastStartMatch() {
+            const payload = { type: 'start_match', duration: matchDurationSec };
+            connections.forEach(conn => {
+                if (conn.open) conn.send(payload);
             });
         }
 
@@ -653,22 +864,22 @@
             });
         }
 
-        function broadcastStealScore(victimId) {
+        function broadcastKillReward(killerId, victimId, victimHadScore) {
             const payload = {
-                type: 'steal_score',
+                type: 'kill_reward',
+                killerId,
                 victimId,
-                killerId: myId
+                victimHadScore
             };
             connections.forEach(conn => {
                 if (conn.open) conn.send(payload);
             });
         }
 
-        function broadcastConfirmSteal(killerId, victimName) {
+        function broadcastDeductVictimScore(victimId) {
             const payload = {
-                type: 'confirm_steal',
-                killerId,
-                victimName
+                type: 'deduct_score',
+                victimId
             };
             connections.forEach(conn => {
                 if (conn.open) conn.send(payload);
@@ -678,9 +889,10 @@
         function broadcastOrbSync() {
             const payload = {
                 type: 'orb_sync',
-                active: shockOrb.active,
-                x: shockOrb.x,
-                y: shockOrb.y
+                active: powerOrb.active,
+                kind: powerOrb.kind,
+                x: powerOrb.x,
+                y: powerOrb.y
             };
             connections.forEach(conn => {
                 if (conn.open) conn.send(payload);
@@ -729,7 +941,6 @@
             if (e.key === 'Enter') sendChat();
         });
 
-        // استخدام e.code لمنع تعليق WASD والأسهم عند تغيير اللغة أو ضغط مفاتيح أخرى
         const activeCodes = new Set();
 
         function clearMovementKeys() {
@@ -761,28 +972,35 @@
         });
 
         function eliminateMe(killerId, killerName, byShockAura) {
-            if (!me.alive) return;
+            if (!me.alive || me.spawnInvulnTimer > 0) return;
+
+            const deathX = me.x;
+            const deathY = me.y;
+            const victimHadScore = (me.score || 0) > 0;
+
             me.alive = false;
             me.respawnTimer = 110;
+            me.lastRespawnAvoid = { x: deathX, y: deathY };
             me.vx = 0;
             me.vy = 0;
             me.spaceBoostActive = false;
             me.shockBuffTimer = 0;
+            me.shieldBuffTimer = 0;
 
             const recentShover = !byShockAura && ((Date.now() - me.lastHitTime) < 4000) && me.lastHitById;
             const finalKillerId = byShockAura ? killerId : (recentShover ? me.lastHitById : null);
             const finalKillerName = byShockAura ? killerName : me.lastHitByName;
 
-            let stolenText = '';
-            if (finalKillerId && me.score > 0) {
-                broadcastStealScore(finalKillerId);
-                stolenText = ` (وسرق منه 1 سكور!)`;
+            let rewardNote = '';
+            if (finalKillerId) {
+                broadcastKillReward(finalKillerId, myId, victimHadScore);
+                rewardNote = victimHadScore ? ' (+2 نقطة ومسح نقطة من الضحية!)' : ' (+1 نقطة)';
             }
 
             const msg = byShockAura
-                ? `⚡🔥 <strong>${finalKillerName}</strong> صعق <strong>${me.name}</strong> وأخرجه بره!${stolenText}`
+                ? `⚡🔥 <strong>${finalKillerName}</strong> صعق <strong>${me.name}</strong> وأخرجه بره!${rewardNote}`
                 : (recentShover
-                    ? `⚡ <strong>${finalKillerName}</strong> زق <strong>${me.name}</strong> للحافة الحمراء!${stolenText}`
+                    ? `⚡ <strong>${finalKillerName}</strong> زق <strong>${me.name}</strong> للحافة الحمراء!${rewardNote}`
                     : `💥 <strong>${me.name}</strong> لمس الحافة الحمراء!`);
 
             addKillFeed(msg);
@@ -794,17 +1012,22 @@
         function handlePlayerCollisions() {
             if (!me.alive) return;
 
+            // أثناء ثانية الرسبون الحماية لا تقتل ولا تزق ولا تُزق
+            if (me.spawnInvulnTimer > 0) return;
+
             for (const id in players) {
                 const other = players[id];
                 if (!other || !other.alive) continue;
+                if ((other.spawnInvulnTimer || 0) > 0) continue;
 
                 const dx = other.x - me.x;
                 const dy = other.y - me.y;
                 const dist = Math.hypot(dx, dy);
                 const minDist = me.radius + other.radius;
 
+                // بف الصاعق يصعق أي لاعب قريب ويخرجه بره (ما لم يكن معاه شيلد)
                 const shockRadius = 72;
-                if (me.shockBuffTimer > 0 && dist <= shockRadius) {
+                if (me.shockBuffTimer > 0 && dist <= shockRadius && (other.shieldBuffTimer || 0) <= 0) {
                     broadcastShockKo(id);
                 }
 
@@ -816,11 +1039,14 @@
                     me.x -= nx * (overlap * 0.45);
                     me.y -= ny * (overlap * 0.45);
 
-                    if (me.spaceBoostActive || me.dashing > 0) {
-                        const shoveForce = 26;
+                    const hasShieldPush = me.shieldBuffTimer > 0;
+                    const hasSpaceBoost = me.spaceBoostActive || me.dashing > 0;
+
+                    if (hasShieldPush || hasSpaceBoost) {
+                        const shoveForce = hasShieldPush ? 28 : 26;
                         broadcastShove(id, nx * shoveForce, ny * shoveForce);
-                        me.vx = -nx * 7.5;
-                        me.vy = -ny * 7.5;
+                        me.vx = -nx * (hasShieldPush ? 4 : 7.5);
+                        me.vy = -ny * (hasShieldPush ? 4 : 7.5);
                         me.spaceBoostActive = false;
                     } else {
                         const normalShove = 11;
@@ -832,49 +1058,74 @@
             }
         }
 
-        function updateShockOrb(dt) {
+        function updatePowerOrb(dt) {
             if (matchEnded) return;
 
-            if (!shockOrb.active) {
-                shockOrb.spawnCooldown--;
-                if (shockOrb.spawnCooldown <= 0) {
+            // ظهور متأخر شوية (حوالي كل 16 ثانية)
+            if (!powerOrb.active) {
+                powerOrb.spawnCooldown--;
+                if (powerOrb.spawnCooldown <= 0) {
                     const a = getArena();
-                    shockOrb.x = a.left + 80 + Math.random() * Math.max(80, (a.right - a.left) - 160);
-                    shockOrb.y = a.top + 80 + Math.random() * Math.max(80, (a.bottom - a.top) - 160);
-                    shockOrb.active = true;
-                    shockOrb.spawnCooldown = 480;
+                    powerOrb.x = a.left + 85 + Math.random() * Math.max(80, (a.right - a.left) - 170);
+                    powerOrb.y = a.top + 85 + Math.random() * Math.max(80, (a.bottom - a.top) - 170);
+                    powerOrb.kind = Math.random() < 0.5 ? 'shock' : 'shield';
+                    powerOrb.active = true;
+                    powerOrb.spawnCooldown = 960; // ~16 ثانية قبل ظهور البف التالي
                     broadcastOrbSync();
                 }
             } else if (me.alive && inGame) {
-                const dist = Math.hypot(me.x - shockOrb.x, me.y - shockOrb.y);
-                if (dist <= me.radius + shockOrb.radius) {
-                    shockOrb.active = false;
-                    shockOrb.spawnCooldown = 540;
-                    me.shockBuffTimer = 10.0;
-                    addKillFeed(`⚡ <strong>${me.name}</strong> التقط بف الصاعق الكهربائي (10 ثواني)!`);
+                const dist = Math.hypot(me.x - powerOrb.x, me.y - powerOrb.y);
+                if (dist <= me.radius + powerOrb.radius) {
+                    const takenKind = powerOrb.kind;
+                    powerOrb.active = false;
+                    powerOrb.spawnCooldown = 960;
+
+                    if (takenKind === 'shock') {
+                        me.shockBuffTimer = 3.0; // 3 ثواني فقط
+                        addKillFeed(`⚡ <strong>${me.name}</strong> أخذ بف الصاعق الكهربائي (3 ثواني)!`);
+                    } else {
+                        me.shieldBuffTimer = 3.0; // 3 ثواني فقط
+                        addKillFeed(`🛡️ <strong>${me.name}</strong> أخذ بف الشيلد والزق (3 ثواني)!`);
+                    }
+
                     broadcastOrbSync();
                     sendMyState();
                 }
             }
 
+            // عداد بف الصاعق (3 ثواني)
+            const shockPill = document.getElementById('shock-buff-pill');
+            const shockTimerEl = document.getElementById('shock-buff-timer');
             if (me.shockBuffTimer > 0) {
                 me.shockBuffTimer = Math.max(0, me.shockBuffTimer - dt);
-                const indicator = document.getElementById('buff-indicator');
-                const timerEl = document.getElementById('buff-timer');
-                if (me.shockBuffTimer > 0) {
-                    indicator.style.display = 'block';
-                    timerEl.innerText = me.shockBuffTimer.toFixed(1);
-                } else {
-                    indicator.style.display = 'none';
+                shockPill.style.display = 'block';
+                shockTimerEl.innerText = me.shockBuffTimer.toFixed(1);
+                if (me.shockBuffTimer === 0) {
+                    shockPill.style.display = 'none';
                     sendMyState();
                 }
             } else {
-                document.getElementById('buff-indicator').style.display = 'none';
+                shockPill.style.display = 'none';
+            }
+
+            // عداد بف الشيلد (3 ثواني)
+            const shieldPill = document.getElementById('shield-buff-pill');
+            const shieldTimerEl = document.getElementById('shield-buff-timer');
+            if (me.shieldBuffTimer > 0) {
+                me.shieldBuffTimer = Math.max(0, me.shieldBuffTimer - dt);
+                shieldPill.style.display = 'block';
+                shieldTimerEl.innerText = me.shieldBuffTimer.toFixed(1);
+                if (me.shieldBuffTimer === 0) {
+                    shieldPill.style.display = 'none';
+                    sendMyState();
+                }
+            } else {
+                shieldPill.style.display = 'none';
             }
         }
 
         function checkDangerEdges() {
-            if (!me.alive) return;
+            if (!me.alive || me.spawnInvulnTimer > 0) return;
             const a = getArena();
             const hitEdge =
                 me.x - me.radius <= a.left ||
@@ -887,35 +1138,56 @@
             }
         }
 
+        function showStandingsModal() {
+            const all = [{ name: me.name, color: me.color, score: me.score || 0, isMe: true }];
+            for (const id in players) {
+                if (players[id]) {
+                    all.push({
+                        name: players[id].name,
+                        color: players[id].color || '#00f5d4',
+                        score: players[id].score || 0,
+                        isMe: false
+                    });
+                }
+            }
+            all.sort((a, b) => b.score - a.score);
+
+            const top = all[0];
+            document.getElementById('gameover-winner').innerHTML =
+                `🏆 الكسبان: <strong>${top.name}</strong> بسكور <strong>⚡ ${top.score}</strong>`;
+
+            const listEl = document.getElementById('standings-list');
+            listEl.innerHTML = '';
+            all.forEach((p, idx) => {
+                const row = document.createElement('div');
+                row.className = 'standing-row' + (idx === 0 ? ' first-place' : '');
+                const medal = idx === 0 ? '🥇' : (idx === 1 ? '🥈' : (idx === 2 ? '🥉' : `#${idx + 1}`));
+                row.innerHTML = `<span>${medal} <strong>${p.name}</strong>${p.isMe ? ' (أنت)' : ''}</span><strong>⚡ ${p.score}</strong>`;
+                listEl.appendChild(row);
+            });
+
+            document.getElementById('gameover-overlay').style.display = 'flex';
+        }
+
         function finishMatch() {
             if (matchEnded) return;
             matchEnded = true;
             clearMovementKeys();
-
-            const all = [{ name: me.name, score: me.score || 0 }];
-            for (const id in players) {
-                if (players[id]) {
-                    all.push({ name: players[id].name, score: players[id].score || 0 });
-                }
-            }
-            all.sort((a, b) => b.score - a.score);
-            const top = all[0];
-
-            document.getElementById('gameover-winner').innerHTML =
-                `🏆 الفائز: <strong>${top.name}</strong> بسكور <strong>⚡ ${top.score}</strong>`;
-            document.getElementById('gameover-overlay').style.display = 'flex';
+            showStandingsModal();
             broadcastMatchSync();
         }
 
         function restartMatch() {
             me.score = 0;
-            const s = getSafeSpawn();
+            const s = getRandomRespawnPoint();
             me.x = s.x;
             me.y = s.y;
             me.vx = 0;
             me.vy = 0;
             me.alive = true;
+            me.spawnInvulnTimer = 1.0;
             me.shockBuffTimer = 0;
+            me.shieldBuffTimer = 0;
             matchTimeLeft = matchDurationSec;
             matchEnded = false;
             document.getElementById('gameover-overlay').style.display = 'none';
@@ -936,22 +1208,28 @@
                 }
             }
 
-            updateShockOrb(dt);
+            updatePowerOrb(dt);
 
             if (!me.alive) {
                 if (me.respawnTimer > 0) {
                     me.respawnTimer--;
                     if (me.respawnTimer === 0) {
-                        const s = getSafeSpawn();
+                        const avoid = me.lastRespawnAvoid || {};
+                        const s = getRandomRespawnPoint(avoid.x, avoid.y);
                         me.x = s.x;
                         me.y = s.y;
                         me.vx = 0;
                         me.vy = 0;
                         me.alive = true;
+                        me.spawnInvulnTimer = 1.0; // شيلد حماية لمدة ثانية واحدة عند الرسبون
                         sendMyState();
                     }
                 }
             } else if (inGame && !matchEnded) {
+                if (me.spawnInvulnTimer > 0) {
+                    me.spawnInvulnTimer = Math.max(0, me.spawnInvulnTimer - dt);
+                }
+
                 const moveSpeed = me.dashing > 0 ? 14.5 : 6.8;
                 let ix = 0;
                 let iy = 0;
@@ -1031,31 +1309,35 @@
             ctx.restore();
         }
 
-        function drawShockOrb() {
-            if (!shockOrb.active) return;
+        function drawPowerOrb() {
+            if (!powerOrb.active) return;
             const pulse = 1 + Math.sin(performance.now() * 0.01) * 0.14;
+            const isShield = powerOrb.kind === 'shield';
+            const glowColor = isShield ? '#38bdf8' : '#ff9f1c';
+            const strokeColor = isShield ? '#bae6fd' : '#ffd166';
+            const icon = isShield ? '🛡️' : '⚡';
 
             ctx.save();
-            ctx.translate(shockOrb.x, shockOrb.y);
+            ctx.translate(powerOrb.x, powerOrb.y);
             ctx.scale(pulse, pulse);
 
-            ctx.shadowColor = '#ff9f1c';
+            ctx.shadowColor = glowColor;
             ctx.shadowBlur = 24;
 
             ctx.beginPath();
-            ctx.arc(0, 0, shockOrb.radius, 0, Math.PI * 2);
-            ctx.fillStyle = 'rgba(255, 159, 28, 0.25)';
+            ctx.arc(0, 0, powerOrb.radius, 0, Math.PI * 2);
+            ctx.fillStyle = isShield ? 'rgba(56, 189, 248, 0.25)' : 'rgba(255, 159, 28, 0.25)';
             ctx.fill();
             ctx.lineWidth = 2.5;
-            ctx.strokeStyle = '#ffd166';
+            ctx.strokeStyle = strokeColor;
             ctx.stroke();
 
             ctx.shadowBlur = 0;
-            ctx.fillStyle = '#ffd166';
-            ctx.font = 'bold 18px sans-serif';
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 16px sans-serif';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
-            ctx.fillText('⚡', 0, 1);
+            ctx.fillText(icon, 0, 1);
 
             ctx.restore();
         }
@@ -1064,7 +1346,11 @@
             if (!p || !p.alive) return;
             ctx.save();
 
-            if (p.shockBuffTimer && p.shockBuffTimer > 0) {
+            const hasShock = (p.shockBuffTimer || 0) > 0;
+            const hasShield = (p.shieldBuffTimer || 0) > 0;
+            const hasSpawnInvuln = (p.spawnInvulnTimer || 0) > 0;
+
+            if (hasShock) {
                 const auraRadius = 72 + Math.sin(performance.now() * 0.02) * 4;
                 ctx.beginPath();
                 ctx.arc(p.x, p.y, auraRadius, 0, Math.PI * 2);
@@ -1077,7 +1363,17 @@
                 ctx.setLineDash([]);
             }
 
-            ctx.shadowColor = p.shockBuffTimer > 0 ? '#ff9f1c' : p.color;
+            if (hasShield || hasSpawnInvuln) {
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, (p.radius || 20) + 9, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(56, 189, 248, 0.14)';
+                ctx.fill();
+                ctx.lineWidth = 2.5;
+                ctx.strokeStyle = hasSpawnInvuln ? '#7dd3fc' : '#38bdf8';
+                ctx.stroke();
+            }
+
+            ctx.shadowColor = hasShock ? '#ff9f1c' : (hasShield || hasSpawnInvuln ? '#38bdf8' : p.color);
             ctx.shadowBlur = p.dashing > 0 ? 32 : 16;
 
             ctx.beginPath();
@@ -1085,7 +1381,7 @@
             ctx.fillStyle = p.color;
             ctx.fill();
             ctx.lineWidth = 2.5;
-            ctx.strokeStyle = p.shockBuffTimer > 0 ? '#ffd166' : '#ffffff';
+            ctx.strokeStyle = '#ffffff';
             ctx.stroke();
 
             ctx.shadowBlur = 0;
@@ -1096,11 +1392,15 @@
             ctx.arc(p.x + 6, p.y - 3, 3.5, 0, Math.PI * 2);
             ctx.fill();
 
-            const shockTag = p.shockBuffTimer > 0 ? ' ⚡BUFF' : '';
+            let tag = '';
+            if (hasSpawnInvuln) tag = ' 🛡️SAFE';
+            else if (hasShield) tag = ' 🛡️';
+            else if (hasShock) tag = ' ⚡';
+
             ctx.fillStyle = '#e6fffa';
             ctx.font = 'bold 13px sans-serif';
             ctx.textAlign = 'center';
-            ctx.fillText(`${p.name} ⚡${p.score || 0}${shockTag}`, p.x, p.y + 37);
+            ctx.fillText(`${p.name} ⚡${p.score || 0}${tag}`, p.x, p.y + 37);
 
             if (p.msg) {
                 ctx.fillStyle = 'rgba(0, 245, 212, 0.95)';
@@ -1121,7 +1421,7 @@
             ctx.fillRect(0, 0, canvas.width, canvas.height);
 
             drawArena();
-            drawShockOrb();
+            drawPowerOrb();
             update(dt);
 
             for (const id in players) {
@@ -1134,7 +1434,7 @@
                 ctx.fillStyle = 'rgba(255, 42, 85, 0.92)';
                 ctx.font = 'bold 26px sans-serif';
                 ctx.textAlign = 'center';
-                ctx.fillText('⚡ تم إقصاؤك! جاري العودة للساحة...', canvas.width / 2, canvas.height / 2);
+                ctx.fillText('⚡ تم إقصاؤك! جاري الرسبون في مكان جديد...', canvas.width / 2, canvas.height / 2);
                 ctx.restore();
             }
 
@@ -1142,9 +1442,9 @@
         }
 
         setInterval(() => {
-            if (inGame) {
+            if (inGame || isHost) {
                 sendMyState();
-                broadcastMatchSync();
+                if (isHost) broadcastMatchSync();
             }
         }, 1000);
         requestAnimationFrame(gameLoop);

@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>VOLTIX</title>
     <link rel="icon" type="image/png" href="عشان-الايمبد.png">
-    <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+    <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
     <style>
         :root {
             --volt-cyan: #00f5d4;
@@ -121,9 +121,13 @@
             cursor: pointer;
             transition: transform 0.12s ease, box-shadow 0.2s ease;
         }
-        button:hover {
+        button:hover:not(:disabled) {
             transform: translateY(-1px);
             box-shadow: 0 0 14px rgba(0, 245, 212, 0.5);
+        }
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
         }
         .btn-secondary {
             background: rgba(0, 245, 212, 0.14);
@@ -146,14 +150,18 @@
         }
         .room-code-text {
             font-family: monospace;
-            font-size: 13px;
+            font-size: 16px;
+            font-weight: bold;
+            letter-spacing: 1px;
+            text-align: center;
             color: var(--volt-cyan);
             word-break: break-all;
             margin-bottom: 8px;
             cursor: pointer;
-            background: rgba(5, 12, 20, 0.7);
-            padding: 6px;
+            background: rgba(5, 12, 20, 0.8);
+            padding: 8px;
             border-radius: 6px;
+            border: 1px solid rgba(0, 245, 212, 0.25);
         }
         .joined-list-title {
             font-size: 12px;
@@ -375,11 +383,11 @@
                 <option value="30">30 دقيقة</option>
             </select>
 
-            <button onclick="createRoom()">⚡ إنشاء غرفة</button>
+            <button id="create-room-btn" onclick="createRoom()">⚡ إنشاء غرفة</button>
 
             <div id="room-waiting-box">
                 <div style="font-size: 12px; color: #b8dce8; margin-bottom: 4px;">كود الغرفة (اضغط لنسخه وإرساله لصحابك):</div>
-                <div id="created-code" class="room-code-text" onclick="copyCreatedCode()">جاري إنشاء الكود...</div>
+                <div id="created-code" class="room-code-text" onclick="copyCreatedCode()">---</div>
 
                 <div class="joined-list-title">اللاعبون المسجلون في الغرفة:</div>
                 <ul id="joined-players-list"></ul>
@@ -394,8 +402,8 @@
             <div class="divider">— أو —</div>
 
             <label for="friend-id">انضمام لغرفة بكود صاحبك</label>
-            <input type="text" id="friend-id" placeholder="اكتب أو الزق كود الغرفة هنا...">
-            <button class="btn-secondary" onclick="joinRoom()">انضمام لغرفة</button>
+            <input type="text" id="friend-id" placeholder="اكتب كود الغرفة هنا (مثل VOLT-1234)...">
+            <button id="join-room-btn" class="btn-secondary" onclick="joinRoom()">انضمام لغرفة</button>
 
             <div id="lobby-status"></div>
         </div>
@@ -472,6 +480,7 @@
             pickerEl.appendChild(swatch);
         });
 
+        let peer = null;
         let myId = '';
         let activeRoomCode = '';
         let isHost = false;
@@ -480,7 +489,24 @@
         let matchTimeLeft = 5 * 60;
         let matchEnded = false;
 
-        // رسبون عشوائي بعيد عن مكان الموت واللاعبين الآخرين
+        function generateShortCode(prefix) {
+            const num = Math.floor(1000 + Math.random() * 9000);
+            return `${prefix}-${num}`;
+        }
+
+        function createPeerInstance(customId) {
+            return new Peer(customId, {
+                debug: 1,
+                config: {
+                    iceServers: [
+                        { urls: 'stun:stun.l.google.com:19302' },
+                        { urls: 'stun:stun1.l.google.com:19302' },
+                        { urls: 'stun:stun2.l.google.com:19302' }
+                    ]
+                }
+            });
+        }
+
         function getRandomRespawnPoint(avoidX, avoidY) {
             const a = getArena();
             const pad = 55;
@@ -533,7 +559,7 @@
             score: 0,
             alive: true,
             respawnTimer: 0,
-            spawnInvulnTimer: 0, // ثانية واحدة رسبون شيلد (لا يقتل ولا يُقتل)
+            spawnInvulnTimer: 0,
             lastHitById: null,
             lastHitByName: '',
             lastHitTime: 0,
@@ -545,26 +571,19 @@
             shieldBuffTimer: 0
         };
 
-        // كائن البف (إما 'shock' صاعق أو 'shield' شيلد) - ظهور متأخر شوية
         const powerOrb = {
             active: false,
             kind: 'shock',
             x: 0,
             y: 0,
             radius: 17,
-            spawnCooldown: 540 // حوالي 9 ثواني في البداية ثم ظهور متأخر كل ~16 ثانية
+            spawnCooldown: 540
         };
 
         let dashCooldown = 0;
         let lastFrameTime = performance.now();
         const players = {};
         const connections = [];
-
-        const peer = new Peer();
-
-        peer.on('open', (id) => {
-            myId = id;
-        });
 
         function formatTime(sec) {
             const s = Math.max(0, Math.ceil(sec));
@@ -619,8 +638,9 @@
         }
 
         function copyCreatedCode() {
-            if (!myId) return;
-            navigator.clipboard.writeText(myId);
+            const code = activeRoomCode || myId;
+            if (!code) return;
+            navigator.clipboard.writeText(code);
             document.getElementById('lobby-status').innerText = 'تم نسخ كود الغرفة! ابعته لصحابك.';
         }
 
@@ -631,7 +651,12 @@
             addKillFeed('📋 تم نسخ كود الغرفة!');
         }
 
-        function createRoom() {
+        function createRoom(attempt = 1) {
+            if (typeof Peer === 'undefined') {
+                document.getElementById('lobby-status').innerText = '⚠️ تعذر تحميل مكتبة الاتصال، تأكد من الإنترنت وأعد تحميل الصفحة.';
+                return;
+            }
+
             isHost = true;
             me.name = document.getElementById('username').value.trim() || 'VoltPlayer';
             me.color = selectedColor;
@@ -640,23 +665,51 @@
             matchTimeLeft = matchDurationSec;
             updateTimerUI();
 
-            const finishCreate = (id) => {
+            const createBtn = document.getElementById('create-room-btn');
+            createBtn.disabled = true;
+            document.getElementById('lobby-status').innerText = 'جاري إنشاء الغرفة وتوليد الكود...';
+
+            if (peer) {
+                try { peer.destroy(); } catch (e) {}
+            }
+
+            const desiredCode = generateShortCode('VOLT');
+            peer = createPeerInstance(desiredCode);
+
+            const timeoutTimer = setTimeout(() => {
+                if (!myId) {
+                    createBtn.disabled = false;
+                    document.getElementById('lobby-status').innerText = '⚠️ السيرفر تأخر في الرد، اضغط إنشاء غرفة مرة أخرى.';
+                }
+            }, 9000);
+
+            peer.on('open', (id) => {
+                clearTimeout(timeoutTimer);
+                createBtn.disabled = false;
                 myId = id;
                 activeRoomCode = id;
+
                 document.getElementById('created-code').innerText = id;
                 document.getElementById('room-waiting-box').style.display = 'block';
                 document.getElementById('joined-waiting-banner').style.display = 'none';
-                document.getElementById('lobby-status').innerText = 'الغرفة جاهزة! انتظر صحابك يسجلوا ثم اضغط ابدأ الجيم.';
+                document.getElementById('lobby-status').innerText = '✅ الغرفة جاهزة! ابعت الكود لصحابك واضغط ابدأ الجيم.';
                 refreshLobbyRoster();
                 sendMyState();
-            };
+            });
 
-            if (!myId) {
-                document.getElementById('lobby-status').innerText = 'جاري تجهيز الغرفة...';
-                peer.once('open', finishCreate);
-                return;
-            }
-            finishCreate(myId);
+            peer.on('connection', (conn) => {
+                setupConnection(conn);
+            });
+
+            peer.on('error', (err) => {
+                clearTimeout(timeoutTimer);
+                createBtn.disabled = false;
+                if (err.type === 'unavailable-id' && attempt < 4) {
+                    createRoom(attempt + 1);
+                    return;
+                }
+                document.getElementById('lobby-status').innerText = '⚠️ خطأ في إنشاء الغرفة (' + err.type + ')، حاول مرة أخرى.';
+            });
         }
 
         function startMatchForEveryone() {
@@ -687,24 +740,63 @@
         }
 
         function joinRoom() {
-            const friendId = document.getElementById('friend-id').value.trim();
+            if (typeof Peer === 'undefined') {
+                document.getElementById('lobby-status').innerText = '⚠️ تعذر تحميل مكتبة الاتصال، تأكد من الإنترنت.';
+                return;
+            }
+
+            const friendId = document.getElementById('friend-id').value.trim().toUpperCase();
             if (!friendId) {
                 document.getElementById('lobby-status').innerText = 'اكتب كود الغرفة الأول!';
                 return;
             }
+
             isHost = false;
             me.name = document.getElementById('username').value.trim() || 'VoltPlayer';
             me.color = selectedColor;
             activeRoomCode = friendId;
-            document.getElementById('lobby-status').innerText = 'جاري الانضمام للغرفة...';
 
-            const conn = peer.connect(friendId);
-            setupConnection(conn);
+            const joinBtn = document.getElementById('join-room-btn');
+            joinBtn.disabled = true;
+            document.getElementById('lobby-status').innerText = 'جاري الاتصال بالغرفة...';
+
+            if (peer) {
+                try { peer.destroy(); } catch (e) {}
+            }
+
+            const guestId = generateShortCode('P');
+            peer = createPeerInstance(guestId);
+
+            const joinTimeout = setTimeout(() => {
+                if (connections.length === 0) {
+                    joinBtn.disabled = false;
+                    document.getElementById('lobby-status').innerText = '⚠️ تعذر الوصول للغرفة، تأكد من الكود أو حاول مرة أخرى.';
+                }
+            }, 10000);
+
+            peer.on('open', (id) => {
+                myId = id;
+                const conn = peer.connect(friendId, { reliable: true });
+                setupConnection(conn, () => {
+                    clearTimeout(joinTimeout);
+                    joinBtn.disabled = false;
+                });
+            });
+
+            peer.on('connection', (conn) => {
+                setupConnection(conn);
+            });
+
+            peer.on('error', (err) => {
+                clearTimeout(joinTimeout);
+                joinBtn.disabled = false;
+                if (err.type === 'peer-unavailable') {
+                    document.getElementById('lobby-status').innerText = '❌ كود الغرفة غير صحيح أو الغرفة غير موجودة.';
+                } else {
+                    document.getElementById('lobby-status').innerText = '⚠️ تعذر الاتصال (' + err.type + ')، حاول مرة أخرى.';
+                }
+            });
         }
-
-        peer.on('connection', (conn) => {
-            setupConnection(conn);
-        });
 
         function addKillFeed(text) {
             const feed = document.getElementById('killfeed');
@@ -715,13 +807,17 @@
             setTimeout(() => item.remove(), 4200);
         }
 
-        function setupConnection(conn) {
+        function setupConnection(conn, onConnectedCallback) {
             conn.on('open', () => {
-                connections.push(conn);
+                if (!connections.some(c => c.peer === conn.peer)) {
+                    connections.push(conn);
+                }
                 updateBadge();
+                if (onConnectedCallback) onConnectedCallback();
+
                 if (!inGame && !isHost) {
                     document.getElementById('joined-waiting-banner').style.display = 'block';
-                    document.getElementById('lobby-status').innerText = 'تم الاتصال بالغرفة بنجاح!';
+                    document.getElementById('lobby-status').innerText = '✅ تم تسجيلك في الغرفة بنجاح!';
                 }
                 refreshLobbyRoster();
                 sendMyState();
@@ -758,7 +854,6 @@
                     sendMyState();
                     broadcastExcept(data, conn.peer);
                 } else if (data.type === 'shove') {
-                    // لو عليّ شيلد أو رسبون شيلد مش بتزق
                     if (data.targetId === myId && me.alive && !matchEnded && me.spawnInvulnTimer <= 0 && me.shieldBuffTimer <= 0) {
                         me.vx += data.vx;
                         me.vy += data.vy;
@@ -769,13 +864,11 @@
                     }
                     broadcastExcept(data, conn.peer);
                 } else if (data.type === 'shock_ko') {
-                    // لو عليّ شيلد أو رسبون شيلد مش بنصعق
                     if (data.victimId === myId && me.alive && !matchEnded && me.spawnInvulnTimer <= 0 && me.shieldBuffTimer <= 0) {
                         eliminateMe(data.shockerId, data.shockerName, true);
                     }
                     broadcastExcept(data, conn.peer);
                 } else if (data.type === 'kill_reward') {
-                    // لو أنا القاتل: لو الضحية كان معاه سكور يتخصم منه 1 وأنا أخد +2، ولو 0 أخد +1
                     if (data.killerId === myId) {
                         const hadScore = data.victimHadScore;
                         me.score += hadScore ? 2 : 1;
@@ -1010,10 +1103,7 @@
         }
 
         function handlePlayerCollisions() {
-            if (!me.alive) return;
-
-            // أثناء ثانية الرسبون الحماية لا تقتل ولا تزق ولا تُزق
-            if (me.spawnInvulnTimer > 0) return;
+            if (!me.alive || me.spawnInvulnTimer > 0) return;
 
             for (const id in players) {
                 const other = players[id];
@@ -1025,7 +1115,6 @@
                 const dist = Math.hypot(dx, dy);
                 const minDist = me.radius + other.radius;
 
-                // بف الصاعق يصعق أي لاعب قريب ويخرجه بره (ما لم يكن معاه شيلد)
                 const shockRadius = 72;
                 if (me.shockBuffTimer > 0 && dist <= shockRadius && (other.shieldBuffTimer || 0) <= 0) {
                     broadcastShockKo(id);
@@ -1061,7 +1150,6 @@
         function updatePowerOrb(dt) {
             if (matchEnded) return;
 
-            // ظهور متأخر شوية (حوالي كل 16 ثانية)
             if (!powerOrb.active) {
                 powerOrb.spawnCooldown--;
                 if (powerOrb.spawnCooldown <= 0) {
@@ -1070,7 +1158,7 @@
                     powerOrb.y = a.top + 85 + Math.random() * Math.max(80, (a.bottom - a.top) - 170);
                     powerOrb.kind = Math.random() < 0.5 ? 'shock' : 'shield';
                     powerOrb.active = true;
-                    powerOrb.spawnCooldown = 960; // ~16 ثانية قبل ظهور البف التالي
+                    powerOrb.spawnCooldown = 960;
                     broadcastOrbSync();
                 }
             } else if (me.alive && inGame) {
@@ -1081,10 +1169,10 @@
                     powerOrb.spawnCooldown = 960;
 
                     if (takenKind === 'shock') {
-                        me.shockBuffTimer = 3.0; // 3 ثواني فقط
+                        me.shockBuffTimer = 3.0;
                         addKillFeed(`⚡ <strong>${me.name}</strong> أخذ بف الصاعق الكهربائي (3 ثواني)!`);
                     } else {
-                        me.shieldBuffTimer = 3.0; // 3 ثواني فقط
+                        me.shieldBuffTimer = 3.0;
                         addKillFeed(`🛡️ <strong>${me.name}</strong> أخذ بف الشيلد والزق (3 ثواني)!`);
                     }
 
@@ -1093,7 +1181,6 @@
                 }
             }
 
-            // عداد بف الصاعق (3 ثواني)
             const shockPill = document.getElementById('shock-buff-pill');
             const shockTimerEl = document.getElementById('shock-buff-timer');
             if (me.shockBuffTimer > 0) {
@@ -1108,7 +1195,6 @@
                 shockPill.style.display = 'none';
             }
 
-            // عداد بف الشيلد (3 ثواني)
             const shieldPill = document.getElementById('shield-buff-pill');
             const shieldTimerEl = document.getElementById('shield-buff-timer');
             if (me.shieldBuffTimer > 0) {
@@ -1221,7 +1307,7 @@
                         me.vx = 0;
                         me.vy = 0;
                         me.alive = true;
-                        me.spawnInvulnTimer = 1.0; // شيلد حماية لمدة ثانية واحدة عند الرسبون
+                        me.spawnInvulnTimer = 1.0;
                         sendMyState();
                     }
                 }

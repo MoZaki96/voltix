@@ -4,8 +4,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>VOLTIX</title>
-    <link rel="icon" type="image/png" href="عشان-الايمبد.png">
+    <link rel="icon" type="image/png" href="https://media.discordapp.net/attachments/1224455917907480576/1578468855171260426/-.png?ex=6b144f2d&amp;is=6b12fdad&amp;hm=93d0d962cecc2020c6cb589150afd4d932376886e6edf49d868296a01b3a48bd&amp;format=webp&amp;quality=lossless&amp;width=384&amp;height=384">
     <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+    <script>
+        // احتياطي: لو unpkg ما اشتغلش نحمّل المكتبة من jsdelivr
+        if (typeof Peer === 'undefined') {
+            document.write('<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"><\/script>');
+        }
+    </script>
     <style>
         :root {
             --volt-cyan: #00f5d4;
@@ -48,18 +54,19 @@
         }
         .brand {
             display: flex;
+            flex-direction: column;
             align-items: center;
             justify-content: center;
-            gap: 10px;
+            gap: 6px;
             margin-bottom: 12px;
             padding-bottom: 10px;
             border-bottom: 1px solid rgba(0, 245, 212, 0.2);
         }
         .brand img {
-            width: 36px;
-            height: 36px;
+            width: 96px;
+            height: 96px;
             object-fit: contain;
-            filter: drop-shadow(0 0 10px rgba(0, 245, 212, 0.8));
+            filter: drop-shadow(0 0 14px rgba(0, 245, 212, 0.8));
         }
         .brand-title {
             font-size: 22px;
@@ -363,7 +370,9 @@
     <div id="lobby-overlay">
         <div id="lobby-card">
             <div class="brand">
-                <img src="عشان-الايمبد.png" alt="Voltix Logo" onerror="this.style.display='none'">
+                <img src="https://media.discordapp.net/attachments/1224455917907480576/1578468855171260426/-.png?ex=6b144f2d&amp;is=6b12fdad&amp;hm=93d0d962cecc2020c6cb589150afd4d932376886e6edf49d868296a01b3a48bd&amp;format=webp&amp;quality=lossless&amp;width=384&amp;height=384"
+                     alt="Voltix Logo"
+                     onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='عشان-الايمبد.png';}else{this.style.display='none';}">
                 <div class="brand-title">VOLTIX</div>
             </div>
 
@@ -443,6 +452,10 @@
         const canvas = document.getElementById('gameCanvas');
         const ctx = canvas.getContext('2d');
 
+        // ===== تعريف المتغيرات الأساسية أولاً (كان ترتيبها هو سبب المشكلة) =====
+        const players = {};
+        const connections = [];
+
         function resizeCanvas() {
             canvas.width = window.innerWidth;
             canvas.height = window.innerHeight;
@@ -464,22 +477,6 @@
         const colors = ['#00f5d4', '#38bdf8', '#a855f7', '#facc15', '#fb7185', '#34d399', '#ff9f1c'];
         let selectedColor = colors[0];
 
-        const pickerEl = document.getElementById('color-picker');
-        colors.forEach((c, idx) => {
-            const swatch = document.createElement('div');
-            swatch.className = 'color-swatch' + (idx === 0 ? ' selected' : '');
-            swatch.style.backgroundColor = c;
-            swatch.onclick = () => {
-                document.querySelectorAll('.color-swatch').forEach(el => el.classList.remove('selected'));
-                swatch.classList.add('selected');
-                selectedColor = c;
-                me.color = selectedColor;
-                refreshLobbyRoster();
-                sendMyState();
-            };
-            pickerEl.appendChild(swatch);
-        });
-
         let peer = null;
         let myId = '';
         let activeRoomCode = '';
@@ -488,24 +485,6 @@
         let matchDurationSec = 5 * 60;
         let matchTimeLeft = 5 * 60;
         let matchEnded = false;
-
-        function generateShortCode(prefix) {
-            const num = Math.floor(1000 + Math.random() * 9000);
-            return `${prefix}-${num}`;
-        }
-
-        function createPeerInstance(customId) {
-            return new Peer(customId, {
-                debug: 1,
-                config: {
-                    iceServers: [
-                        { urls: 'stun:stun.l.google.com:19302' },
-                        { urls: 'stun:stun1.l.google.com:19302' },
-                        { urls: 'stun:stun2.l.google.com:19302' }
-                    ]
-                }
-            });
-        }
 
         function getRandomRespawnPoint(avoidX, avoidY) {
             const a = getArena();
@@ -582,8 +561,41 @@
 
         let dashCooldown = 0;
         let lastFrameTime = performance.now();
-        const players = {};
-        const connections = [];
+
+        // ===== اختيار اللون =====
+        const pickerEl = document.getElementById('color-picker');
+        colors.forEach((c, idx) => {
+            const swatch = document.createElement('div');
+            swatch.className = 'color-swatch' + (idx === 0 ? ' selected' : '');
+            swatch.style.backgroundColor = c;
+            swatch.onclick = () => {
+                document.querySelectorAll('.color-swatch').forEach(el => el.classList.remove('selected'));
+                swatch.classList.add('selected');
+                selectedColor = c;
+                me.color = selectedColor;
+                refreshLobbyRoster();
+                sendMyState();
+            };
+            pickerEl.appendChild(swatch);
+        });
+
+        function generateShortCode(prefix) {
+            const num = Math.floor(1000 + Math.random() * 9000);
+            return `${prefix}-${num}`;
+        }
+
+        function createPeerInstance(customId) {
+            return new Peer(customId, {
+                debug: 1,
+                config: {
+                    iceServers: [
+                        { urls: 'stun:stun.l.google.com:19302' },
+                        { urls: 'stun:stun1.l.google.com:19302' },
+                        { urls: 'stun:stun2.l.google.com:19302' }
+                    ]
+                }
+            });
+        }
 
         function formatTime(sec) {
             const s = Math.max(0, Math.ceil(sec));
@@ -672,6 +684,7 @@
             if (peer) {
                 try { peer.destroy(); } catch (e) {}
             }
+            myId = '';
 
             const desiredCode = generateShortCode('VOLT');
             peer = createPeerInstance(desiredCode);

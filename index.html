@@ -269,6 +269,12 @@
             box-shadow: 0 0 14px rgba(255, 159, 28, 0.4);
             color: #ffd166;
         }
+        #speed-buff-pill {
+            background: rgba(6, 40, 20, 0.92);
+            border: 1px solid #22c55e;
+            box-shadow: 0 0 14px rgba(34, 197, 94, 0.4);
+            color: #86efac;
+        }
         #shield-buff-pill {
             background: rgba(7, 32, 52, 0.92);
             border: 1px solid var(--volt-shield);
@@ -427,6 +433,7 @@
     <div id="buff-indicators">
         <div id="shock-buff-pill" class="buff-pill">⚡ صاعق كهربائي: <span id="shock-buff-timer">3.0</span>ث</div>
         <div id="shield-buff-pill" class="buff-pill">🛡️ شيلد حماية: <span id="shield-buff-timer">3.0</span>ث</div>
+        <div id="speed-buff-pill" class="buff-pill">💨 بف السرعة: <span id="speed-buff-timer">4.0</span>ث</div>
     </div>
 
     <div id="killfeed"></div>
@@ -454,6 +461,7 @@
 
         // ===== تعريف المتغيرات الأساسية أولاً (كان ترتيبها هو سبب المشكلة) =====
         const players = {};
+        const playersSeen = {};
         const connections = [];
 
         function resizeCanvas() {
@@ -547,7 +555,8 @@
             dashing: 0,
             spaceBoostActive: false,
             shockBuffTimer: 0,
-            shieldBuffTimer: 0
+            shieldBuffTimer: 0,
+            speedBuffTimer: 0
         };
 
         const powerOrb = {
@@ -842,6 +851,7 @@
             conn.on('data', (data) => {
                 if (data.type === 'state') {
                     players[data.id] = data.player;
+                    playersSeen[data.id] = Date.now();
                     refreshLobbyRoster();
                     broadcastExcept(data, conn.peer);
                 } else if (data.type === 'start_match') {
@@ -917,16 +927,26 @@
                 } else if (data.type === 'ko') {
                     addKillFeed(data.message);
                     broadcastExcept(data, conn.peer);
+                } else if (data.type === 'bye' || data.type === 'player_left') {
+                    removePlayer(data.id);
+                    broadcastExcept(data, conn.peer);
                 }
             });
 
             conn.on('close', () => {
-                delete players[conn.peer];
+                removePlayer(conn.peer);
+                broadcastExcept({ type: 'player_left', id: conn.peer }, conn.peer);
                 const idx = connections.indexOf(conn);
                 if (idx > -1) connections.splice(idx, 1);
                 updateBadge();
                 refreshLobbyRoster();
             });
+        }
+
+        function removePlayer(id) {
+            delete players[id];
+            delete playersSeen[id];
+            refreshLobbyRoster();
         }
 
         function broadcastExcept(data, excludePeerId) {
@@ -1092,6 +1112,7 @@
             me.spaceBoostActive = false;
             me.shockBuffTimer = 0;
             me.shieldBuffTimer = 0;
+            me.speedBuffTimer = 0;
 
             const recentShover = !byShockAura && ((Date.now() - me.lastHitTime) < 4000) && me.lastHitById;
             const finalKillerId = byShockAura ? killerId : (recentShover ? me.lastHitById : null);
@@ -1164,12 +1185,13 @@
             if (matchEnded) return;
 
             if (!powerOrb.active) {
-                powerOrb.spawnCooldown--;
+                powerOrb.spawnCooldown -= dt * 60;
                 if (powerOrb.spawnCooldown <= 0) {
                     const a = getArena();
                     powerOrb.x = a.left + 85 + Math.random() * Math.max(80, (a.right - a.left) - 170);
                     powerOrb.y = a.top + 85 + Math.random() * Math.max(80, (a.bottom - a.top) - 170);
-                    powerOrb.kind = Math.random() < 0.5 ? 'shock' : 'shield';
+                    const kinds = ['shock', 'shield', 'speed'];
+                    powerOrb.kind = kinds[Math.floor(Math.random() * kinds.length)];
                     powerOrb.active = true;
                     powerOrb.spawnCooldown = 960;
                     broadcastOrbSync();
@@ -1184,6 +1206,9 @@
                     if (takenKind === 'shock') {
                         me.shockBuffTimer = 3.0;
                         addKillFeed(`⚡ <strong>${me.name}</strong> أخذ بف الصاعق الكهربائي (3 ثواني)!`);
+                    } else if (takenKind === 'speed') {
+                        me.speedBuffTimer = 4.0;
+                        addKillFeed(`💨 <strong>${me.name}</strong> أخذ بف السرعة (4 ثواني)!`);
                     } else {
                         me.shieldBuffTimer = 3.0;
                         addKillFeed(`🛡️ <strong>${me.name}</strong> أخذ بف الشيلد والزق (3 ثواني)!`);
@@ -1220,6 +1245,20 @@
                 }
             } else {
                 shieldPill.style.display = 'none';
+            }
+
+            const speedPill = document.getElementById('speed-buff-pill');
+            const speedTimerEl = document.getElementById('speed-buff-timer');
+            if (me.speedBuffTimer > 0) {
+                me.speedBuffTimer = Math.max(0, me.speedBuffTimer - dt);
+                speedPill.style.display = 'block';
+                speedTimerEl.innerText = me.speedBuffTimer.toFixed(1);
+                if (me.speedBuffTimer === 0) {
+                    speedPill.style.display = 'none';
+                    sendMyState();
+                }
+            } else {
+                speedPill.style.display = 'none';
             }
         }
 
@@ -1287,6 +1326,7 @@
             me.spawnInvulnTimer = 1.0;
             me.shockBuffTimer = 0;
             me.shieldBuffTimer = 0;
+            me.speedBuffTimer = 0;
             matchTimeLeft = matchDurationSec;
             matchEnded = false;
             document.getElementById('gameover-overlay').style.display = 'none';
@@ -1311,8 +1351,9 @@
 
             if (!me.alive) {
                 if (me.respawnTimer > 0) {
-                    me.respawnTimer--;
-                    if (me.respawnTimer === 0) {
+                    me.respawnTimer -= dt * 60;
+                    if (me.respawnTimer <= 0) {
+                        me.respawnTimer = 0;
                         const avoid = me.lastRespawnAvoid || {};
                         const s = getRandomRespawnPoint(avoid.x, avoid.y);
                         me.x = s.x;
@@ -1329,7 +1370,8 @@
                     me.spawnInvulnTimer = Math.max(0, me.spawnInvulnTimer - dt);
                 }
 
-                const moveSpeed = me.dashing > 0 ? 14.5 : 6.8;
+                const k = dt * 60; // تثبيت السرعة بغض النظر عن معدل فريمات الشاشة
+                const moveSpeed = (me.dashing > 0 ? 14.5 : 6.8) * (me.speedBuffTimer > 0 ? 1.45 : 1) * k;
                 let ix = 0;
                 let iy = 0;
 
@@ -1346,10 +1388,11 @@
                 }
 
                 if (Math.abs(me.vx) > 0.1 || Math.abs(me.vy) > 0.1) {
-                    me.x += me.vx;
-                    me.y += me.vy;
-                    me.vx *= 0.89;
-                    me.vy *= 0.89;
+                    me.x += me.vx * k;
+                    me.y += me.vy * k;
+                    const friction = Math.pow(0.89, k);
+                    me.vx *= friction;
+                    me.vy *= friction;
                     moved = true;
                 } else {
                     me.vx = 0;
@@ -1357,19 +1400,23 @@
                 }
 
                 if (me.dashing > 0) {
-                    me.dashing--;
-                    if (me.dashing === 0) me.spaceBoostActive = false;
+                    me.dashing -= k;
+                    if (me.dashing <= 0) {
+                        me.dashing = 0;
+                        me.spaceBoostActive = false;
+                    }
                     moved = true;
                 }
-                if (dashCooldown > 0) dashCooldown--;
+                if (dashCooldown > 0) dashCooldown -= k;
 
                 handlePlayerCollisions();
                 checkDangerEdges();
             }
 
             if (me.msgTimer > 0) {
-                me.msgTimer--;
-                if (me.msgTimer === 0) {
+                me.msgTimer -= dt * 60;
+                if (me.msgTimer <= 0) {
+                    me.msgTimer = 0;
                     me.msg = '';
                     moved = true;
                 }
@@ -1411,10 +1458,15 @@
         function drawPowerOrb() {
             if (!powerOrb.active) return;
             const pulse = 1 + Math.sin(performance.now() * 0.01) * 0.14;
-            const isShield = powerOrb.kind === 'shield';
-            const glowColor = isShield ? '#38bdf8' : '#ff9f1c';
-            const strokeColor = isShield ? '#bae6fd' : '#ffd166';
-            const icon = isShield ? '🛡️' : '⚡';
+            const orbStyles = {
+                shock:  { glow: '#ff9f1c', stroke: '#ffd166', fill: 'rgba(255, 159, 28, 0.25)', icon: '⚡' },
+                shield: { glow: '#38bdf8', stroke: '#bae6fd', fill: 'rgba(56, 189, 248, 0.25)', icon: '🛡️' },
+                speed:  { glow: '#22c55e', stroke: '#bbf7d0', fill: 'rgba(34, 197, 94, 0.25)', icon: '💨' }
+            };
+            const st = orbStyles[powerOrb.kind] || orbStyles.shock;
+            const glowColor = st.glow;
+            const strokeColor = st.stroke;
+            const icon = st.icon;
 
             ctx.save();
             ctx.translate(powerOrb.x, powerOrb.y);
@@ -1425,7 +1477,7 @@
 
             ctx.beginPath();
             ctx.arc(0, 0, powerOrb.radius, 0, Math.PI * 2);
-            ctx.fillStyle = isShield ? 'rgba(56, 189, 248, 0.25)' : 'rgba(255, 159, 28, 0.25)';
+            ctx.fillStyle = st.fill;
             ctx.fill();
             ctx.lineWidth = 2.5;
             ctx.strokeStyle = strokeColor;
@@ -1448,6 +1500,19 @@
             const hasShock = (p.shockBuffTimer || 0) > 0;
             const hasShield = (p.shieldBuffTimer || 0) > 0;
             const hasSpawnInvuln = (p.spawnInvulnTimer || 0) > 0;
+            const hasSpeed = (p.speedBuffTimer || 0) > 0;
+
+            if (hasSpeed) {
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, (p.radius || 20) + 14, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(34, 197, 94, 0.10)';
+                ctx.fill();
+                ctx.lineWidth = 2;
+                ctx.setLineDash([4, 5]);
+                ctx.strokeStyle = '#22c55e';
+                ctx.stroke();
+                ctx.setLineDash([]);
+            }
 
             if (hasShock) {
                 const auraRadius = 72 + Math.sin(performance.now() * 0.02) * 4;
@@ -1472,7 +1537,7 @@
                 ctx.stroke();
             }
 
-            ctx.shadowColor = hasShock ? '#ff9f1c' : (hasShield || hasSpawnInvuln ? '#38bdf8' : p.color);
+            ctx.shadowColor = hasShock ? '#ff9f1c' : (hasShield || hasSpawnInvuln ? '#38bdf8' : (hasSpeed ? '#22c55e' : p.color));
             ctx.shadowBlur = p.dashing > 0 ? 32 : 16;
 
             ctx.beginPath();
@@ -1495,6 +1560,7 @@
             if (hasSpawnInvuln) tag = ' 🛡️SAFE';
             else if (hasShield) tag = ' 🛡️';
             else if (hasShock) tag = ' ⚡';
+            else if (hasSpeed) tag = ' 💨';
 
             ctx.fillStyle = '#e6fffa';
             ctx.font = 'bold 13px sans-serif';
@@ -1540,10 +1606,28 @@
             requestAnimationFrame(gameLoop);
         }
 
+        function sendBye() {
+            try {
+                const payload = { type: 'bye', id: myId };
+                connections.forEach(c => { if (c.open) c.send(payload); });
+                if (peer) peer.destroy();
+            } catch (e) {}
+        }
+        window.addEventListener('pagehide', sendBye);
+        window.addEventListener('beforeunload', sendBye);
+
         setInterval(() => {
-            if (inGame || isHost) {
+            if (connections.length > 0 || inGame || isHost) {
                 sendMyState();
                 if (isHost) broadcastMatchSync();
+            }
+
+            // مسح أي لاعب انقطع عنه الاتصال (قفل المتصفح فجأة)
+            const now = Date.now();
+            for (const id in players) {
+                if (now - (playersSeen[id] || 0) > 8000) {
+                    removePlayer(id);
+                }
             }
         }, 1000);
         requestAnimationFrame(gameLoop);

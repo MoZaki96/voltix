@@ -1,0 +1,11 @@
+[
+  {
+    "id": "voltix-clash",
+    "title": "VOLTIX: CLASH",
+    "description": "زق صحابك قبل ما يزقوك!",
+    "icon": "games/voltix-clash/icon.png",
+    "path": "games/voltix-clash/index.html",
+    "players": "2-7",
+    "tags": ["حركة", "أونلاين"]
+  }
+]

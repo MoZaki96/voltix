@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VOLTIX: CLASH</title>
+<link rel="icon" href="../../assets/img/logo.png">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>if(typeof Peer==='undefined')document.write('<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"><\/script>')</script>
+<style>
+:root{--c:#4cadd0;--d:#041013;--panel:rgba(4,16,19,.94)}
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden;background:var(--d);color:#e6fffa;font-family:'Cairo',system-ui,sans-serif;user-select:none}
+input{user-select:text}
+canvas{display:block}
+.ov{position:fixed;inset:0;background:rgba(4,9,15,.88);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;z-index:30}
+#over{display:none;z-index:25}
+.card{background:var(--panel);border:1px solid rgba(76,173,208,.4);box-shadow:0 0 35px rgba(76,173,208,.18);padding:20px 24px;border-radius:16px;width:350px;max-width:92vw;max-height:88vh;overflow-y:auto}
+.brand{display:flex;flex-direction:column;align-items:center;gap:6px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid rgba(76,173,208,.2)}
+.brand img{width:84px;height:84px;object-fit:contain;filter:drop-shadow(0 0 14px rgba(76,173,208,.8))}
+.brand b,h2{font:900 21px 'Orbitron','Cairo',sans-serif;letter-spacing:2px;color:var(--c);text-shadow:0 0 12px rgba(76,173,208,.65);margin:0}
+h2{text-align:center;font-size:20px;letter-spacing:0}
+label{display:block;font-size:13px;font-weight:700;margin-top:10px;color:#cbe9f5}
+input,select,button{width:100%;padding:8px 10px;margin-top:6px;border-radius:8px;border:1px solid rgba(76,173,208,.28);background:rgba(15,30,46,.95);color:#fff;font:inherit;font-size:13.5px;outline:none}
+input:focus,select:focus{border-color:var(--c);box-shadow:0 0 8px rgba(76,173,208,.3)}
+button{background:linear-gradient(135deg,#4cadd0,#2b8aa8);color:#031318;font-weight:800;border:0;cursor:pointer}
+button:hover:not(:disabled){box-shadow:0 0 14px rgba(76,173,208,.5)}
+button:disabled{opacity:.6;cursor:not-allowed}
+.sec{background:rgba(76,173,208,.14);color:var(--c);border:1px solid rgba(76,173,208,.45)}
+#cp{display:flex;gap:8px;margin-top:6px;justify-content:space-between}
+.sw{width:30px;height:30px;border-radius:50%;cursor:pointer;border:2px solid transparent;transition:transform .12s,opacity .15s;position:relative}
+.sw.sel{border-color:#fff;transform:scale(1.15);box-shadow:0 0 12px rgba(255,255,255,.65)}
+.sw.taken{opacity:.2;cursor:not-allowed}
+.sw.taken::after{content:'✕';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:900}
+#wait,#jb{display:none;margin-top:12px;padding:12px;border-radius:10px;background:rgba(76,173,208,.08);font-size:13px}
+#wait{border:1px dashed rgba(76,173,208,.5)}
+#jb{border:1px solid rgba(76,173,208,.35);color:var(--c)}
+.hint{font-size:12px;color:#b8dce8;margin-top:6px}
+#codebox{font:700 18px monospace;letter-spacing:3px;text-align:center;color:var(--c);cursor:pointer;background:rgba(5,12,20,.8);padding:8px;border-radius:6px;border:1px solid rgba(76,173,208,.25);margin-top:4px}
+#plist{list-style:none;padding:0;margin:6px 0 10px;display:flex;flex-direction:column;gap:5px}
+#plist li{display:flex;align-items:center;gap:8px;background:rgba(15,30,46,.85);padding:6px 10px;border-radius:7px;border:1px solid rgba(255,255,255,.08)}
+#plist i{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.or{text-align:center;font-size:12px;color:#7da3b3;margin:11px 0 4px}
+#status{margin-top:8px;font-size:12px;color:var(--c);min-height:18px}
+#badge,#tbox,#chat{display:none;position:fixed;z-index:10}
+#badge{top:14px;right:14px;background:rgba(9,18,28,.78);border:1px solid rgba(76,173,208,.3);padding:7px 12px;border-radius:10px;font-size:12px;cursor:pointer}
+#badge span{color:var(--c);font-weight:700}
+#tbox{top:14px;left:50%;transform:translateX(-50%);background:rgba(9,18,28,.85);border:1px solid rgba(76,173,208,.4);box-shadow:0 0 16px rgba(76,173,208,.16);padding:7px 18px;border-radius:12px;font:900 16px 'Orbitron',sans-serif;color:var(--c)}
+#buffs{position:fixed;top:52px;right:14px;z-index:10;display:flex;flex-direction:column;gap:6px}
+.pill{display:none;padding:6px 12px;border-radius:10px;font-size:12px;font-weight:700}
+#p-shock{background:rgba(45,22,4,.92);border:1px solid #ff9f1c;color:#ffd166}
+#p-shield{background:rgba(7,32,52,.92);border:1px solid #38bdf8;color:#7dd3fc}
+#p-speed{background:rgba(6,40,20,.92);border:1px solid #22c55e;color:#86efac}
+#toasts{position:fixed;top:56px;left:14px;z-index:10;display:flex;flex-direction:column;gap:6px;max-width:360px;pointer-events:none}
+.toast{background:rgba(20,10,18,.88);border-right:4px solid #ff2a55;padding:8px 12px;border-radius:8px;font-size:13px}
+#chat{bottom:30px;right:14px;gap:6px}
+#chat input{width:210px;margin:0;padding:7px 10px}
+#chat button{width:65px;margin:0;padding:7px}
+#winner{text-align:center;font-size:15px;margin:6px 0 14px;color:#ffd166}
+#stand{display:flex;flex-direction:column;gap:8px;margin-bottom:14px}
+.row{display:flex;justify-content:space-between;background:rgba(15,30,46,.9);border:1px solid rgba(76,173,208,.2);padding:9px 12px;border-radius:9px;font-size:14px}
+.row.first{border-color:#ffd166;background:rgba(65,45,8,.45)}
+#rmi{font-size:13px;margin-bottom:8px;text-align:center;color:var(--c)}
+#foot{position:fixed;bottom:6px;left:0;right:0;text-align:center;font-size:11px;color:rgba(203,233,245,.55);pointer-events:none;z-index:40}
+#foot span{direction:ltr;unicode-bidi:isolate;display:inline-block;color:rgba(76,173,208,.85);font-weight:700}
+</style>
+</head>
+<body>
+<div id="lobby" class="ov"><div class="card">
+  <div class="brand"><img src="../../assets/img/logo.png" alt="" onerror="this.style.display='none'"><b>VOLTIX: CLASH</b></div>
+  <label for="un">اسمك في اللعبة</label>
+  <input id="un" value="VoltPlayer" maxlength="16">
+  <label>اختر لون شخصيتك</label>
+  <div id="cp"></div>
+  <label for="mins">مدة الجيم (عند إنشاء الغرفة)</label>
+  <select id="mins"><option value="5" selected>5 دقائق</option><option value="10">10 دقائق</option><option value="15">15 دقيقة</option><option value="20">20 دقيقة</option><option value="25">25 دقيقة</option><option value="30">30 دقيقة</option></select>
+  <button id="cr" onclick="createRoom()">⚡ إنشاء غرفة</button>
+  <div id="wait">
+    <div class="hint">كود الغرفة (اضغط لنسخه وإرساله لصحابك):</div>
+    <div id="codebox" onclick="copyCode()">---</div>
+    <div class="hint">اللاعبون في الغرفة (الحد الأقصى 7):</div>
+    <ul id="plist"></ul>
+    <button onclick="onStart()">🚀 ابدأ الجيم</button>
+  </div>
+  <div id="jb">✅ تم تسجيلك في الغرفة! بانتظار منشئ الغرفة يضغط <b>ابدأ الجيم</b>...</div>
+  <div class="or">— أو —</div>
+  <label for="fid">انضمام لغرفة بكود صاحبك</label>
+  <input id="fid" placeholder="اكتب كود الغرفة (6 حروف)..." maxlength="12" autocomplete="off">
+  <button id="jr" class="sec" onclick="joinRoom()">انضمام لغرفة</button>
+  <div id="status"></div>
+</div></div>
+
+<div id="badge" onclick="copyCode()" title="اضغط لنسخ كود الغرفة">⚡ كود الغرفة: <span id="bc">---</span> | <span id="bn">0</span> متصل</div>
+<div id="tbox">⏱ <span id="tt">05:00</span></div>
+<div id="buffs"><div id="p-shock" class="pill"></div><div id="p-shield" class="pill"></div><div id="p-speed" class="pill"></div></div>
+<div id="toasts"></div>
+<div id="chat"><input id="ci" placeholder="رسالة سريعة..." maxlength="30"><button onclick="sendChat()">إرسال</button></div>
+
+<div id="over" class="ov"><div class="card">
+  <h2>🏁 انتهى الجيم!</h2>
+  <div id="winner"></div><div id="stand"></div><div id="rmi"></div>
+  <button id="rm" onclick="vote()">🔄 إعادة المباراة</button>
+  <button class="sec" onclick="leave()">🏠 الرجوع للوبي</button>
+</div></div>
+
+<canvas id="c"></canvas>
+<div id="foot">جميع الحقوق محفوظة ل <span>Mohamed Zaki Romieh @MzRomieh</span></div>
+
+<script>
+const $=id=>document.getElementById(id),cv=$('c'),ctx=cv.getContext('2d');
+/* عالم اللعبة ثابت لكل اللاعبين (1200×700) وبيتكبّر/يصغر على حسب الشاشة، فالحلبة واحدة عند الكل */
+const WW=1200,WH=700,A={l:100,t:70,r:1100,b:630},R=20;
+const COLORS=['#00f5d4','#38bdf8','#a855f7','#facc15','#fb7185','#34d399','#ff9f1c'];
+const ALPH='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',PFX='vxc-';
+const BUFF={shock:['⚡','صاعق كهربائي',3],shield:['🛡️','شيلد حماية',3],speed:['💨','بف السرعة',4]};
+const OS={shock:['#ff9f1c','#ffd166','rgba(255,159,28,.25)','⚡'],shield:['#38bdf8','#bae6fd','rgba(56,189,248,.25)','🛡️'],speed:['#22c55e','#bbf7d0','rgba(34,197,94,.25)','💨']};
+const S=(s,n)=>String(s==null?'':s).slice(0,n),cl=(v,a,b)=>Math.max(a,Math.min(b,+v||0));
+
+let peer=null,myId='',hostId='',code='',isHost=false,inGame=false,ended=false,leaving=false;
+let tl=300,dur=300,orbCd=9,takeP=0,dashCd=0,avoid={x:0,y:0},myName='VoltPlayer',myColor=COLORS[0];
+let hostConn=null,conns={},roster={},pl={},scores={},votes={},shT={},cnt={};
+let orb={a:0,k:'shock',x:0,y:0};
+const keys=new Set();
+const me={x:0,y:0,vx:0,vy:0,alive:1,inv:0,dash:0,boost:0,shock:0,shield:0,speed:0,hitBy:'',hitT:0,respawn:0,msg:'',mt:0};
+
+const say=m=>{$('status').textContent=m};
+const show=(id,on,d)=>{$(id).style.display=on?(d||'block'):'none'};
+const hud=on=>{show('badge',on);show('tbox',on);show('chat',on,'flex')};
+const nm=id=>(roster[id]&&roster[id].n)||'لاعب';
+const fmt=s=>{s=Math.max(0,Math.ceil(s));return String(s/60|0).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
+const flags=()=>(me.alive?1:0)|(me.shock>0?2:0)|(me.shield>0?4:0)|(me.speed>0?8:0)|(me.inv>0?16:0)|(me.dash>0?32:0);
+const readProfile=()=>{myName=S($('un').value.trim(),16)||'VoltPlayer'};
+
+/* ===== اللون واللوبي ===== */
+const takenBy=c=>Object.keys(roster).some(i=>i!==myId&&roster[i].c===c);
+function applyColor(c){myColor=c;document.querySelectorAll('.sw').forEach(e=>e.classList.toggle('sel',e.dataset.c===c))}
+COLORS.forEach((c,i)=>{const e=document.createElement('div');e.className='sw'+(i?'':' sel');e.style.background=c;e.dataset.c=c;
+  e.onclick=()=>{if(takenBy(c)){say('❌ اللون ده متاخد، اختار لون تاني.');return}applyColor(c);
+    if(isHost&&roster[myId]){roster[myId].c=c;bcast({t:'r',l:roster})}else if(hostConn)toHost({t:'hi',n:myName,c});renderLobby()};
+  $('cp').appendChild(e)});
+$('un').onchange=()=>{readProfile();if(isHost&&roster[myId]){roster[myId].n=myName;bcast({t:'r',l:roster});renderLobby()}else if(hostConn)toHost({t:'hi',n:myName,c:myColor})};
+function renderLobby(){
+  document.querySelectorAll('.sw').forEach(e=>e.classList.toggle('taken',takenBy(e.dataset.c)));
+  const ul=$('plist');ul.innerHTML='';
+  Object.keys(roster).forEach(id=>{const li=document.createElement('li'),d=document.createElement('i'),t=document.createElement('span');
+    d.style.background=roster[id].c;t.textContent=roster[id].n+(id===hostId?' (المنشئ)':id===myId?' (أنت)':'');li.append(d,t);ul.appendChild(li)});
+  $('bc').textContent=code||'---';$('bn').textContent=Object.keys(roster).length}
+function copyCode(){if(!code)return;try{navigator.clipboard.writeText(code).catch(()=>{})}catch(e){}feed({k:'copy'});say('تم نسخ كود الغرفة! ابعته لصحابك.')}
+
+/* ===== الاتصال ===== */
+function mkPeer(id){
+  if(peer)try{peer.destroy()}catch(e){}
+  /* لو عندك سيرفر TURN ضيفه هنا في iceServers (مهم للاعبين على نت الموبايل) */
+  peer=new Peer(id,{debug:1,config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}]}});
+  peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});
+  return peer}
+function createRoom(tries){
+  if(typeof Peer==='undefined')return say('⚠️ تعذر تحميل مكتبة الاتصال، أعد تحميل الصفحة.');
+  readProfile();leaving=false;isHost=true;dur=(+$('mins').value||5)*60;
+  $('cr').disabled=true;say('جاري إنشاء الغرفة...');
+  code='';for(let i=0;i<6;i++)code+=ALPH[Math.random()*ALPH.length|0];
+  mkPeer(PFX+code);
+  const to=setTimeout(()=>{if(!myId){$('cr').disabled=false;say('⚠️ السيرفر تأخر في الرد، حاول مرة أخرى.')}},9000);
+  peer.on('open',id=>{clearTimeout(to);$('cr').disabled=false;myId=hostId=id;roster[id]={n:myName,c:myColor};
+    $('codebox').textContent=code;show('wait',1);show('jb',0);say('✅ الغرفة جاهزة! ابعت الكود لصحابك واضغط ابدأ الجيم.');renderLobby()});
+  peer.on('connection',onIncoming);
+  peer.on('error',e=>{clearTimeout(to);$('cr').disabled=false;
+    if(e.type==='unavailable-id'&&(tries||0)<4)return createRoom((tries||0)+1);
+    say('⚠️ خطأ في إنشاء الغرفة ('+e.type+')، حاول مرة أخرى.')})}
+function joinRoom(){
+  if(typeof Peer==='undefined')return say('⚠️ تعذر تحميل مكتبة الاتصال.');
+  const c=$('fid').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'');
+  if(c.length!==6)return say('اكتب كود الغرفة (6 حروف وأرقام)!');
+  readProfile();leaving=false;isHost=false;code=c;hostId=PFX+c;$('jr').disabled=true;say('جاري الاتصال بالغرفة...');
+  let g='';for(let i=0;i<8;i++)g+=ALPH[Math.random()*ALPH.length|0];
+  mkPeer(PFX+'g-'+g);
+  const to=setTimeout(()=>{if(!hostConn||!hostConn.open){$('jr').disabled=false;say('⚠️ تعذر الوصول للغرفة، تأكد من الكود أو حاول مرة أخرى.')}},10000);
+  peer.on('open',id=>{myId=id;const cn=peer.connect(hostId,{reliable:true,serialization:'json'});hostConn=cn;
+    cn.on('open',()=>{clearTimeout(to);$('jr').disabled=false;cn.send({t:'hi',n:myName,c:myColor})});
+    cn.on('data',onClientData);
+    cn.on('close',()=>{if(!leaving)leave('⚠️ صاحب الغرفة خرج والغرفة اتقفلت.')})});
+  peer.on('error',e=>{clearTimeout(to);$('jr').disabled=false;say(e.type==='peer-unavailable'?'❌ كود الغرفة غير صحيح أو الغرفة غير موجودة.':'⚠️ تعذر الاتصال ('+e.type+')، حاول مرة أخرى.')})}
+
+const bcast=m=>{for(const id in conns){const c=conns[id];if(c.open)c.send(m)}};
+const toHost=m=>{if(isHost)hostHandle(myId,m);else if(hostConn&&hostConn.open)hostConn.send(m)};
+
+/* ===== الهوست: يستقبل ويتحقق من كل رسالة ===== */
+function onIncoming(cn){const id=cn.peer;
+  cn.on('open',()=>{
+    if(inGame||Object.keys(roster).length>=COLORS.length){cn.send({t:'full',m:inGame?'الجيم بدأ بالفعل.':'الغرفة مكتملة (7 لاعبين).'});setTimeout(()=>{try{cn.close()}catch(e){}},400);return}
+    conns[id]=cn});
+  cn.on('data',d=>{if(!conns[id]||!d||typeof d!=='object'||(cnt[id]=(cnt[id]||0)+1)>120)return;hostHandle(id,d)});
+  cn.on('close',()=>{if(conns[id]===cn)removePlayer(id)})}
+setInterval(()=>{for(const k in cnt)cnt[k]=0},1000);
+function pickColor(c,id){const u=Object.keys(roster).filter(i=>i!==id).map(i=>roster[i].c);return COLORS.includes(c)&&!u.includes(c)?c:COLORS.find(x=>!u.includes(x))}
+function hostHandle(id,d){
+  switch(d.t){
+  case 'hi':roster[id]={n:S(d.n,16).trim()||'لاعب',c:pickColor(d.c,id)};
+    if(id!==myId){pl[id]=pl[id]||{x:0,y:0,rx:0,ry:0,f:0};pl[id].seen=Date.now()}
+    bcast({t:'r',l:roster});renderLobby();break;
+  case 'p':{if(!roster[id]||id===myId)break;const q=pl[id]||(pl[id]={rx:cl(d.x,-200,WW+200),ry:cl(d.y,-200,WH+200)});
+    q.x=cl(d.x,-200,WW+200);q.y=cl(d.y,-200,WH+200);q.f=(+d.f||0)&63;q.seen=Date.now();break}
+  case 'chat':{const m=S(d.m,30).trim();if(m&&roster[id]){bcast({t:'chat',id,m});showChat(id,m)}break}
+  case 'hit':{const to=d.to;if(!roster[to]||to===id)break;
+    const m={t:'hit',from:id,vx:cl(d.vx,-40,40),vy:cl(d.vy,-40,40),k:d.k?1:0};
+    if(to===myId)applyHit(m);else if(conns[to])conns[to].send(m);break}
+  case 'ko':{if(!inGame||ended)break;const kl=(d.by&&d.by!==id&&roster[d.by])?d.by:'';let p=0;
+    if(kl){const had=(scores[id]||0)>0;p=had?2:1;scores[kl]=(scores[kl]||0)+p;if(had)scores[id]--}
+    const f={t:'feed',k:kl?(d.s?'shock':'push'):'edge',a:kl,b:id,p};bcast(f);feed(f);break}
+  case 'take':{if(!orb.a)break;const q=id===myId?me:pl[id];if(!q||Math.hypot(q.x-orb.x,q.y-orb.y)>R+17+70)break;
+    const k=orb.k;orb.a=0;orbCd=16;if(id===myId)applyBuff(k);else if(conns[id])conns[id].send({t:'buff',k});
+    const f={t:'feed',k:'buff',q:k,a:id};bcast(f);feed(f);break}
+  case 'vote':votes[id]=1;checkVotes();break;
+  case 'bye':removePlayer(id);break}}
+function removePlayer(id){const cn=conns[id];delete conns[id];delete roster[id];delete pl[id];delete scores[id];delete votes[id];
+  if(cn)try{cn.close()}catch(e){}
+  bcast({t:'r',l:roster});renderLobby();checkVotes()}
+function checkVotes(){if(isHost&&inGame&&ended&&Object.keys(roster).every(i=>votes[i]))startMatch()}
+function onStart(){dur=(+$('mins').value||5)*60;startMatch()}
+function startMatch(){tl=dur;ended=false;votes={};orb.a=0;orbCd=9;for(const id in roster)scores[id]=0;bcast({t:'start',dur});localStart()}
+function snap(){const p={};p[myId]=[Math.round(me.x),Math.round(me.y),flags()];
+  for(const id in conns){const q=pl[id];if(q)p[id]=[Math.round(q.x),Math.round(q.y),q.f|0]}
+  bcast({t:'s',tl:+tl.toFixed(1),e:ended?1:0,o:[orb.a,orb.k,Math.round(orb.x||0),Math.round(orb.y||0)],p,sc:scores})}
+
+/* ===== اللاعب العادي: يستقبل من الهوست ===== */
+function onClientData(d){if(!d||typeof d!=='object')return;
+  switch(d.t){
+  case 'r':{roster={};let n=0;for(const id in (d.l||{})){if(++n>8)break;const v=d.l[id]||{};roster[id]={n:S(v.n,16)||'لاعب',c:COLORS.includes(v.c)?v.c:COLORS[0]}}
+    for(const id in pl)if(!roster[id])delete pl[id];
+    if(roster[myId]){if(roster[myId].c!==myColor){applyColor(roster[myId].c);say('⚠️ لونك كان متاخد واتغير تلقائي.')}
+      if(!inGame){show('jb',1);say('✅ تم تسجيلك في الغرفة بنجاح!')}}
+    renderLobby();break}
+  case 's':applySnap(d);break;
+  case 'start':dur=cl(d.dur,60,3600);tl=dur;localStart();break;
+  case 'hit':applyHit({from:S(d.from,60),vx:cl(d.vx,-40,40),vy:cl(d.vy,-40,40),k:d.k});break;
+  case 'buff':if(BUFF[d.k])applyBuff(d.k);break;
+  case 'feed':feed(d);break;
+  case 'chat':showChat(S(d.id,60),S(d.m,30));break;
+  case 'full':leave('❌ '+S(d.m,60));break}}
+function applySnap(d){if(!d.p)return;tl=+d.tl||0;
+  const o=d.o||[];orb={a:o[0]?1:0,k:BUFF[o[1]]?o[1]:'shock',x:+o[2]||0,y:+o[3]||0};
+  scores={};for(const id in (d.sc||{}))scores[id]=+d.sc[id]||0;
+  for(const id in d.p){if(id===myId)continue;const a=d.p[id]||[];const q=pl[id]||(pl[id]={rx:+a[0]||0,ry:+a[1]||0});q.x=+a[0]||0;q.y=+a[1]||0;q.f=(+a[2]||0)&63}
+  for(const id in pl)if(!(id in d.p))delete pl[id];
+  if(d.e&&!ended&&inGame){ended=true;keys.clear();showOver()}}
+
+/* ===== أحداث اللعب ===== */
+function applyHit(d){if(!me.alive||ended||!inGame||me.inv>0||me.shield>0)return;
+  if(d.k)elim(1,d.from);else{me.vx+=d.vx;me.vy+=d.vy;me.hitBy=d.from;me.hitT=Date.now()}}
+function applyBuff(k){me[k]=BUFF[k][2]}
+function showChat(id,m){const q=id===myId?me:pl[id];if(q){q.msg=m;q.mt=3}}
+function feed(d){const a=nm(d.a),b=nm(d.b),pt=d.p==2?' (+2 نقطة ومسح نقطة من الضحية!)':d.p==1?' (+1 نقطة)':'';let t;
+  if(d.k==='shock')t=`⚡🔥 ${a} صعق ${b} وأخرجه بره!${pt}`;
+  else if(d.k==='push')t=`⚡ ${a} زق ${b} للحافة الحمراء!${pt}`;
+  else if(d.k==='edge')t=`💥 ${b} لمس الحافة الحمراء!`;
+  else if(d.k==='buff'&&BUFF[d.q]){const x=BUFF[d.q];t=`${x[0]} ${a} أخذ ${x[1]} (${x[2]} ثواني)!`}
+  else if(d.k==='copy')t='📋 تم نسخ كود الغرفة!';else return;
+  const e=document.createElement('div');e.className='toast';e.textContent=t;$('toasts').prepend(e);setTimeout(()=>e.remove(),4200)}
+function elim(shock,killer){if(!me.alive||me.inv>0)return;
+  avoid={x:me.x,y:me.y};me.alive=0;me.respawn=1.83;me.vx=me.vy=0;me.dash=me.boost=me.shock=me.shield=me.speed=0;
+  const by=killer||((Date.now()-me.hitT<4000&&me.hitBy)?me.hitBy:'');
+  toHost({t:'ko',by,s:shock?1:0});me.hitBy=''}
+const hit=(to,vx,vy,k)=>toHost({t:'hit',to,vx,vy,k:k?1:0});
+function collide(){if(me.inv>0)return;const now=Date.now();
+  for(const id in pl){const o=pl[id];if(!(o.f&1)||(o.f&16))continue;
+    const dx=o.x-me.x,dy=o.y-me.y,d=Math.hypot(dx,dy);
+    if(me.shock>0&&d<=72&&!(o.f&4)&&now-(shT[id]||0)>500){shT[id]=now;hit(id,0,0,1)}
+    if(d>0&&d<R*2){const nx=dx/d,ny=dy/d,ov=R*2-d;me.x-=nx*ov*.45;me.y-=ny*ov*.45;
+      if(me.shield>0||me.boost||me.dash>0){const sh=me.shield>0,f=sh?28:26;hit(id,nx*f,ny*f);me.vx=-nx*(sh?4:7.5);me.vy=-ny*(sh?4:7.5);me.boost=0}
+      else{hit(id,nx*11,ny*11);me.vx=-nx*6.5;me.vy=-ny*6.5}}}}
+function orbCheck(){if(!orb.a){takeP=0;return}
+  if(!takeP&&Math.hypot(me.x-orb.x,me.y-orb.y)<=R+17){takeP=1;toHost({t:'take'})}}
+function spawn(ax,ay){const pad=55;let b={x:(A.l+A.r)/2,y:(A.t+A.b)/2},bs=-1;
+  for(let i=0;i<16;i++){const x=A.l+pad+Math.random()*(A.r-A.l-2*pad),y=A.t+pad+Math.random()*(A.b-A.t-2*pad);let md=Infinity;
+    for(const id in pl){const p=pl[id];if(p.f&1){const d=Math.hypot(x-p.x,y-p.y);if(d<md)md=d}}
+    if(md===Infinity)md=500;const s=md+(ax==null?300:Math.hypot(x-ax,y-ay))*.6;if(s>bs){bs=s;b={x,y}}}
+  return b}
+function localStart(){ended=false;votes={};takeP=0;Object.assign(me,{vx:0,vy:0,alive:1,inv:1,dash:0,boost:0,shock:0,shield:0,speed:0,respawn:0,hitBy:'',msg:''});
+  const s=spawn();me.x=s.x;me.y=s.y;inGame=true;show('lobby',0);show('over',0);hud(1);
+  $('rm').disabled=false;$('rmi').textContent='';renderLobby()}
+function finish(){if(ended)return;ended=true;keys.clear();showOver();if(isHost)snap()}
+function showOver(){
+  const all=Object.keys(roster).map(id=>({id,n:roster[id].n,s:scores[id]||0})).sort((a,b)=>b.s-a.s);if(!all.length)return;
+  $('winner').textContent=`🏆 الكسبان: ${all[0].n} بسكور ⚡ ${all[0].s}`;
+  const l=$('stand');l.innerHTML='';
+  all.forEach((p,i)=>{const r=document.createElement('div'),a=document.createElement('span'),b=document.createElement('b');
+    r.className='row'+(i?'':' first');a.textContent=`${['🥇','🥈','🥉'][i]||'#'+(i+1)} ${p.n}${p.id===myId?' (أنت)':''}`;b.textContent='⚡ '+p.s;r.append(a,b);l.appendChild(r)});
+  show('over',1,'flex')}
+function vote(){$('rm').disabled=true;$('rmi').textContent='⏳ بانتظار موافقة باقي اللاعبين...';toHost({t:'vote'})}
+function sendChat(){const i=$('ci'),m=i.value.trim();if(m){i.value='';toHost({t:'chat',m:S(m,30)})}}
+$('ci').addEventListener('keypress',e=>{if(e.key==='Enter')sendChat()});
+
+function leave(msg){
+  const old=peer,hc=hostConn;leaving=true;
+  try{if(hc&&hc.open)hc.send({t:'bye'})}catch(e){}
+  setTimeout(()=>{try{old&&old.destroy()}catch(e){}},250);
+  peer=null;hostConn=null;conns={};roster={};pl={};scores={};votes={};myId=hostId=code='';isHost=inGame=ended=false;orb.a=0;
+  Object.assign(me,{vx:0,vy:0,alive:1,inv:0,dash:0,boost:0,shock:0,shield:0,speed:0,msg:''});keys.clear();
+  hud(0);show('over',0);show('lobby',1,'flex');show('wait',0);show('jb',0);$('toasts').innerHTML='';
+  $('cr').disabled=$('jr').disabled=false;$('codebox').textContent='---';say(typeof msg==='string'?msg:'');renderLobby();
+  setTimeout(()=>{leaving=false},400)}
+
+/* ===== الحركة والتحديث ===== */
+addEventListener('keydown',e=>{if(!inGame||ended)return;const t=document.activeElement&&document.activeElement.tagName;if(t==='INPUT'||t==='SELECT')return;
+  keys.add(e.code);if(e.code==='Space'){e.preventDefault();if(dashCd<=0&&me.alive){me.dash=13;me.boost=1;dashCd=28}}});
+addEventListener('keyup',e=>keys.delete(e.code));
+addEventListener('blur',()=>keys.clear());
+const kd=c=>keys.has(c);
+function update(dt){const k=dt*60;
+  if(isHost&&inGame&&!ended){tl=Math.max(0,tl-dt);if(tl<=0)finish();
+    if(!orb.a){orbCd-=dt;if(orbCd<=0)orb={a:1,k:['shock','shield','speed'][Math.random()*3|0],x:A.l+85+Math.random()*(A.r-A.l-170),y:A.t+85+Math.random()*(A.b-A.t-170)}}}
+  if(inGame)$('tt').textContent=fmt(tl);
+  if(inGame&&!ended&&!me.alive){me.respawn-=dt;if(me.respawn<=0){const s=spawn(avoid.x,avoid.y);Object.assign(me,{x:s.x,y:s.y,vx:0,vy:0,alive:1,inv:1})}}
+  else if(inGame&&!ended){
+    if(me.inv>0)me.inv=Math.max(0,me.inv-dt);
+    for(const b in BUFF)if(me[b]>0)me[b]=Math.max(0,me[b]-dt);
+    const sp=(me.dash>0?14.5:6.8)*(me.speed>0?1.45:1)*k;let ix=0,iy=0;
+    if(kd('ArrowUp')||kd('KeyW'))iy--;if(kd('ArrowDown')||kd('KeyS'))iy++;if(kd('ArrowLeft')||kd('KeyA'))ix--;if(kd('ArrowRight')||kd('KeyD'))ix++;
+    if(ix||iy){const l=Math.hypot(ix,iy);me.x+=ix/l*sp;me.y+=iy/l*sp}
+    if(Math.abs(me.vx)>.1||Math.abs(me.vy)>.1){me.x+=me.vx*k;me.y+=me.vy*k;const fr=Math.pow(.89,k);me.vx*=fr;me.vy*=fr}else me.vx=me.vy=0;
+    if(me.dash>0){me.dash-=k;if(me.dash<=0){me.dash=0;me.boost=0}}
+    if(dashCd>0)dashCd-=k;
+    collide();
+    if(me.x-R<=A.l||me.x+R>=A.r||me.y-R<=A.t||me.y+R>=A.b)elim(0,'');
+    orbCheck()}
+  if(me.mt>0&&(me.mt-=dt)<=0)me.msg='';
+  const f=1-Math.exp(-dt*18);
+  for(const id in pl){const q=pl[id];if(q.mt>0&&(q.mt-=dt)<=0)q.msg='';
+    if(Math.abs(q.x-q.rx)>150||Math.abs(q.y-q.ry)>150){q.rx=q.x;q.ry=q.y}else{q.rx+=(q.x-q.rx)*f;q.ry+=(q.y-q.ry)*f}}
+  for(const b in BUFF){const e=$('p-'+b),on=inGame&&me.alive&&me[b]>0;e.style.display=on?'block':'none';if(on)e.textContent=`${BUFF[b][0]} ${BUFF[b][1]}: ${me[b].toFixed(1)}ث`}}
+
+/* إرسال الحالة 20 مرة/ثانية بس (مش كل فريم): اللاعب بيبعت موقعه، والهوست بيبعت لقطة واحدة للكل */
+setInterval(()=>{if(!inGame)return;if(isHost)snap();else if(hostConn&&hostConn.open)hostConn.send({t:'p',x:Math.round(me.x),y:Math.round(me.y),f:flags()})},50);
+setInterval(()=>{if(!(isHost&&inGame))return;const n=Date.now();for(const id in conns)if(pl[id]&&n-(pl[id].seen||n)>8000)removePlayer(id)},1000);
+
+/* ===== الرسم ===== */
+function arena(){ctx.save();ctx.fillStyle='rgba(255,42,85,.06)';
+  ctx.fillRect(0,0,WW,A.t);ctx.fillRect(0,A.b,WW,WH-A.b);ctx.fillRect(0,A.t,A.l,A.b-A.t);ctx.fillRect(A.r,A.t,WW-A.r,A.b-A.t);
+  ctx.strokeStyle='rgba(255,42,85,.85)';ctx.lineWidth=4;ctx.shadowColor='#ff2a55';ctx.shadowBlur=18;ctx.strokeRect(A.l,A.t,A.r-A.l,A.b-A.t);ctx.shadowBlur=0;
+  ctx.strokeStyle='rgba(76,173,208,.07)';ctx.lineWidth=1;ctx.beginPath();
+  for(let x=A.l;x<=A.r;x+=50){ctx.moveTo(x,A.t);ctx.lineTo(x,A.b)}for(let y=A.t;y<=A.b;y+=50){ctx.moveTo(A.l,y);ctx.lineTo(A.r,y)}
+  ctx.stroke();ctx.restore()}
+function drawOrb(){if(!orb.a)return;const o=OS[orb.k]||OS.shock,p=1+Math.sin(performance.now()*.01)*.14;
+  ctx.save();ctx.translate(orb.x,orb.y);ctx.scale(p,p);ctx.shadowColor=o[0];ctx.shadowBlur=24;
+  ctx.beginPath();ctx.arc(0,0,17,0,6.2832);ctx.fillStyle=o[2];ctx.fill();ctx.lineWidth=2.5;ctx.strokeStyle=o[1];ctx.stroke();ctx.shadowBlur=0;
+  ctx.fillStyle='#fff';ctx.font='bold 16px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(o[3],0,1);ctx.restore()}
+function drawP(x,y,col,name,sc,f,msg){ctx.save();
+  const shock=f&2,shield=f&4,speed=f&8,inv=f&16,dash=f&32;
+  const ring=(r,fill,stk,ds)=>{ctx.beginPath();ctx.arc(x,y,r,0,6.2832);ctx.fillStyle=fill;ctx.fill();ctx.lineWidth=2.5;ctx.setLineDash(ds||[]);ctx.strokeStyle=stk;ctx.stroke();ctx.setLineDash([])};
+  if(speed)ring(R+14,'rgba(34,197,94,.1)','#22c55e',[4,5]);
+  if(shock)ring(72+Math.sin(performance.now()*.02)*4,'rgba(255,159,28,.11)','#ff9f1c',[8,6]);
+  if(shield||inv)ring(R+9,'rgba(56,189,248,.14)',inv?'#7dd3fc':'#38bdf8');
+  ctx.shadowColor=shock?'#ff9f1c':(shield||inv)?'#38bdf8':speed?'#22c55e':col;ctx.shadowBlur=dash?32:16;
+  ctx.beginPath();ctx.arc(x,y,R,0,6.2832);ctx.fillStyle=col;ctx.fill();ctx.lineWidth=2.5;ctx.strokeStyle='#fff';ctx.stroke();ctx.shadowBlur=0;
+  ctx.fillStyle='#070d14';ctx.beginPath();ctx.arc(x-6,y-3,3.5,0,6.2832);ctx.arc(x+6,y-3,3.5,0,6.2832);ctx.fill();
+  const tag=inv?' 🛡️SAFE':shield?' 🛡️':shock?' ⚡':speed?' 💨':'';
+  ctx.fillStyle='#e6fffa';ctx.font='bold 13px Cairo,sans-serif';ctx.textAlign='center';ctx.fillText(`${name} ⚡${sc}${tag}`,x,y+37);
+  if(msg){ctx.fillStyle='rgba(76,173,208,.95)';ctx.fillRect(x-65,y-56,130,24);ctx.fillStyle='#031318';ctx.font='bold 12px Cairo,sans-serif';ctx.fillText(msg,x,y-40)}
+  ctx.restore()}
+function draw(){
+  ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='rgba(4,16,19,.45)';ctx.fillRect(0,0,cv.width,cv.height);
+  const s=Math.min(cv.width/WW,cv.height/WH);ctx.setTransform(s,0,0,s,(cv.width-WW*s)/2,(cv.height-WH*s)/2);
+  arena();drawOrb();
+  for(const id in pl){const o=pl[id];if(id===myId||!roster[id]||!(o.f&1))continue;drawP(o.rx,o.ry,roster[id].c,roster[id].n,scores[id]||0,o.f,o.msg)}
+  if(inGame&&me.alive)drawP(me.x,me.y,myColor,myName,scores[myId]||0,flags(),me.msg);
+  ctx.setTransform(1,0,0,1,0,0);
+  if(inGame&&!me.alive&&!ended){ctx.fillStyle='rgba(255,42,85,.92)';ctx.font='bold 26px Cairo,sans-serif';ctx.textAlign='center';ctx.fillText('⚡ تم إقصاؤك! جاري الرسبون في مكان جديد...',cv.width/2,cv.height/2)}}
+
+function resize(){cv.width=innerWidth;cv.height=innerHeight}
+addEventListener('resize',resize);resize();
+let last=performance.now();
+(function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;update(dt);draw();requestAnimationFrame(loop)})(last);
+function bye(){try{if(hostConn&&hostConn.open)hostConn.send({t:'bye'});if(peer)peer.destroy()}catch(e){}}
+addEventListener('pagehide',bye);addEventListener('beforeunload',bye);
+</script>
+</body>
+</html>

@@ -1,0 +1,37 @@
+/* theme.css: هوية Voltix Hub للعبة VOLTIX: CLASH
+   حطه في games/voltix-clash/ جنب index.html، ويتحمّل بعد ستايل اللعبة. */
+:root {
+  --volt-cyan: #4cadd0;
+  --volt-dark: #041013;
+  --volt-panel: rgba(4, 16, 19, 0.94);
+}
+body {
+  font-family: 'Cairo', system-ui, -apple-system, sans-serif;
+  background: #041013 radial-gradient(circle at 6% 8%, rgba(13, 56, 65, .55) 0, rgba(9, 38, 44, .25) 26%, transparent 55%) no-repeat;
+}
+input { user-select: text; }
+
+/* الكروت والإطارات */
+#lobby-card, #gameover-card { border-color: rgba(76, 173, 208, .4); box-shadow: 0 0 35px rgba(76, 173, 208, .18); }
+.brand { border-bottom-color: rgba(76, 173, 208, .2); }
+.brand img { filter: drop-shadow(0 0 14px rgba(76, 173, 208, .8)); }
+.brand-title { font-family: 'Orbitron', sans-serif; text-shadow: 0 0 12px rgba(76, 173, 208, .65); }
+#gameover-title { font-family: 'Orbitron', 'Cairo', sans-serif; }
+
+/* الحقول والأزرار */
+input, select { border-color: rgba(76, 173, 208, .28); }
+input:focus, select:focus { border-color: var(--volt-cyan); box-shadow: 0 0 8px rgba(76, 173, 208, .3); }
+button { background: linear-gradient(135deg, #4cadd0, #2b8aa8); color: #031318; }
+button:hover:not(:disabled) { box-shadow: 0 0 14px rgba(76, 173, 208, .5); }
+.btn-secondary { background: rgba(76, 173, 208, .14); color: var(--volt-cyan); border: 1px solid rgba(76, 173, 208, .45); }
+
+/* الغرفة والشارات */
+#room-waiting-box { background: rgba(76, 173, 208, .08); border-color: rgba(76, 173, 208, .5); }
+.room-code-text { border-color: rgba(76, 173, 208, .25); }
+#joined-waiting-banner { background: rgba(76, 173, 208, .08) !important; border-color: rgba(76, 173, 208, .35) !important; color: var(--volt-cyan) !important; }
+#lobby-status { color: var(--volt-cyan); }
+#hud-badge { border-color: rgba(76, 173, 208, .3); }
+#match-timer-box { border-color: rgba(76, 173, 208, .4); box-shadow: 0 0 16px rgba(76, 173, 208, .16); font-family: 'Orbitron', sans-serif; }
+.standing-row { border-color: rgba(76, 173, 208, .2); }
+#rematch-box { background: rgba(76, 173, 208, .08); border-color: rgba(76, 173, 208, .4); }
+#site-footer .author { color: rgba(76, 173, 208, .85); }
